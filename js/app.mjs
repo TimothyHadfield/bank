@@ -171,11 +171,15 @@ function finish() {
   setTimeout(() => {
     if (me >= 0) FX && FX.celebrate({ kind: iWon ? "win" : "lose" });
     else FX && FX.celebrate({ kind: "win" });
-    showResults();
   }, 350);
+  // the ending is a moment, not a cut: the last roll and the winner's glowing seat stay on the table
+  // 5 s (2.5 s on Fast) before the results sheet; "See results" opens it sooner (Catan lessons, Tim 2026-11-25)
+  const quick = settings.speed === "fast" || (FX && FX.settings && FX.settings.animSpeed === "fast");
+  setTimeout(() => { if (G && G.s.over && finishedShown === key && !G.resultsSeen && !document.querySelector(".sheet-back")) showResults(); }, quick ? 2500 : 5000);
 }
 
 function showResults() {
+  G.resultsSeen = true;
   const s = G.s, win = winners(s);
   const order = s.scores.map((v, i) => i).sort((a, b) => s.scores[b] - s.scores[a]);
   const me = G.here.length === 1 ? G.here[0] : -1;
@@ -294,7 +298,7 @@ function renderTable() {
   const seats = $("#seats");
   seats.style.setProperty("--cols", cols); seats.classList.toggle("c4", cols >= 4);
   seats.innerHTML = s.names.map((nm, i) => {
-    const cls = ["seat", i === s.roller && !s.over ? "roller" : "", s.banked[i] ? "banked" : "", G.here.includes(i) && G.here.length === 1 ? "me" : ""].join(" ");
+    const cls = ["seat", i === s.roller && !s.over ? "roller" : "", s.banked[i] ? "banked" : "", G.here.includes(i) && G.here.length === 1 ? "me" : "", s.over && winners(s).includes(i) ? "won" : ""].join(" ");
     const st = s.over ? (winners(s).includes(i) ? "won" : "") : s.banked[i] ? "+" + s.gains[i] : i === s.roller ? DIE_ICON : "in";
     const lvl = s.kinds[i] === "computer" ? `<i class="lv">${LEVEL_NAMES[s.levels[i]][0]}</i>` : "";
     return `<div class="${cls}" data-seat="${i}" style="--c:${COLORS[i]}"><span class="nm"><span class="dot"></span><span class="nmt">${esc(nm)}</span>${lvl}</span><b class="sc num">${s.scores[i]}</b><span class="st">${st}</span></div>`;

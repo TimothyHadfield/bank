@@ -51,6 +51,7 @@ A real Bank dice game that beats the paid iOS app ("Bank – A Dice Game", Micah
 - Guided game: computers are level "tutor" (never bank round 1, so the 7 lesson shows).
 - "Wait for me" is the default pace: the computers' rolls wait for your Roll tap.
 - Real-dice mode only in pass-and-play; computers' rolls are typed in too and Skip is hidden.
+- 2026-11-25 (Catan-lessons pass, app v8 / css v5 / build 10): after the last round the table stays 5 s (2.5 s when computer speed or animation speed is Fast) with the winner's seat glowing gold (`.seat.won`), then the results sheet (was 0.35 s); "See results" opens it sooner. Already fine: random first roller, no page scroll at 393×659 / 1280×720, computer rolls 1.5 s apart when you're still in, no hidden info to reveal.
 
 ## NOT verified
 - A real iPhone (only WebKit at iPhone size), sound on a device, home-screen install on a device.
