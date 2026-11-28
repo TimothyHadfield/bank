@@ -1,7 +1,7 @@
 # Bank: progress
 
 ## START HERE
-Last updated 2026-10-28 (wave 3). Read this file, then CLAUDE.md, then docs/levels.md, docs/online.md and docs/rules-check.md. chat.md has the session log.
+Last updated 2026-11-27 (fit pass). Read this file, then CLAUDE.md, then docs/levels.md, docs/online.md and docs/rules-check.md. chat.md has the session log.
 Live: https://timothyhadfield.github.io/bank/ · repo TimothyHadfield/bank (Pages, main / root).
 
 ## Goal right now
@@ -19,6 +19,7 @@ A real Bank dice game that beats the paid iOS app ("Bank – A Dice Game", Micah
 | Real dice (pass-and-play) | Done: Roll opens a picker, tap the two faces |
 | Online rooms | ON (kit v2), ~440 writes / ~1,007 reads per game; two-phone real-Firestore test passed (docs/online.md) |
 | Hub card, trainer link, PORTFOLIO row | Done |
+| Fit pass 2026-11-27 | Done: 8 people on one phone fit at 320/393/sideways/laptop, all numbers >= 12 px, `node tests/fit-ui.mjs <url>` (206 checks, needs a local server) |
 | Wave 3 (2026-10-28) | Done: Videos tab in Rules (2 checked videos), 5-round quick game (+ short-game Hard), Undo in real-dice mode, "Keep screen on" switch, landscape setup in two halves, iPhone SE setup fits, first-visit offer above the tab bar |
 
 ## Authorized next steps
@@ -53,7 +54,10 @@ A real Bank dice game that beats the paid iOS app ("Bank – A Dice Game", Micah
 - Real-dice mode only in pass-and-play; computers' rolls are typed in too and Skip is hidden.
 - 2026-11-25 (Catan-lessons pass, app v8 / css v5 / build 10): after the last round the table stays 5 s (2.5 s when computer speed or animation speed is Fast) with the winner's seat glowing gold (`.seat.won`), then the results sheet (was 0.35 s); "See results" opens it sooner. Already fine: random first roller, no page scroll at 393×659 / 1280×720, computer rolls 1.5 s apart when you're still in, no hidden info to reveal.
 
+- 2026-11-27 fit pass (css v6 / build 11): the felt is a size container and its dice/pot shrink with its height (`@container` 215 / 175 px); felt min-height 150 on phones; per-person bank buttons use `minmax(0,1fr)` columns; sideways with several people here Roll sits beside the bank buttons; at <= 420 px with 4 seats a row the name dot hides (top border shows the colour), at <= 360 px the seat row runs 7 px wider; "?"/Undo get an invisible 36 px+ tap area; laptop side sheet widens (`:has(table.wide)`) so 8 columns show.
+
 ## NOT verified
+- Fit pass: container queries + `:has` need iOS 16+ (older iOS falls back to the fixed sizes); only headless WebKit/Chromium checked.
 - A real iPhone (only WebKit at iPhone size), sound on a device, home-screen install on a device.
 - Online rooms on two real iPhones (two headless WebKit phones on real Firestore only, 2026-10-27).
 - "Keep screen on" on a real iPhone (WebKit headless grants the wake lock; iOS home-screen apps only support it from iOS 18.4).

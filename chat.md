@@ -14,3 +14,9 @@
 - **Verified:** `npm test` 16/16 (the 2 new 5-round tests failed first); `node tools/pwa-check.mjs` 18/18 WebKit; measure-levels 1500 games at 5 rounds; headless WebKit click-through at 393, 320, 659x393, 1280, 1440 (5-round button, real-dice roll, Undo, reload keeps Undo, Videos links, Keep screen on), no overflow, no console errors.
 - **Open:** Tim's calls in progress.md.
 - **Kit sweep (same day, builder A1):** game-coach 1.2.0 + game-pwa 1.4.0 re-copied, first-visit offer `place:'auto'` avoiding Start (old tab-bar override removed); offer rects clear of tab bar + Start at 393×659 / 320×568 / 659×393, settings 320 px no sideways scroll, no selects, `npm test` green, pwa-check 18/18.
+
+## 2026-11-27: fit pass (builder, portfolio "can I see everything" sweep)
+- **Asked:** Tim: "make sure that they all are good in that aspect specifically" (spacing, sizing, fit; no restyle).
+- **Found (8 people on one phone, 14-letter names, 4-digit scores):** the per-person BANK buttons ran off the right edge (393, 1280) or wrapped to 3 columns and pushed Roll under the tab bar (320); sideways the buttons sat 106 px under the tab bar; at 320 the "+412" gains overlapped the scores and names showed 4 letters; laptop score sheet hid the last 2 players (87 px sideways scroll); gains and "7 = +70" at 11 px; the "?" rules button a 22 px tap.
+- **Built (css/style.css only, v6, build 11):** bank buttons share the row (minmax 0); the table shrinks first and the dice/pot scale with its real height (container queries); sideways Roll sits beside the bank buttons; narrow 4-a-row seats drop the redundant dot and tighten padding; gains/status and the phase line 12 px, bank-button names 12.5 px; 36 px+ invisible tap area on "?" and Undo; laptop score sheet widens with 6+ players.
+- **Verified:** new `tests/fit-ui.mjs` (3 games x 5 sizes, 206 checks) fails 62 on the old code, all pass now; `npm test` 16/16; pwa-check 18/18 WebKit; screenshots looked at.
