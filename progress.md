@@ -10,6 +10,7 @@ A real Bank dice game that beats the paid iOS app ("Bank – A Dice Game", Micah
 ## Status
 | Part | State |
 |---|---|
+| End view 2026-12-09 (app v9, style v7, pwa data-version 12) | Tim: "Once a game finishes, the user wants to be able to see how everything went ... or just have a picture of the board". The results sheet could only be closed by tapping its dark edge. Now it has "See the board": the sheet goes, the table stays (seats, last dice, pot, Scores tab/side table) and the action row reads "Game over · <result> · Show result" (once the results were seen; before that the big "See results" button is unchanged). `node tests/endview-ui.mjs [url] [--shots dir]` (a real 4-player 5-round game finished by the real computers in the page; WebKit 393x659 + Chromium 1280x800): failed on the old build, passes now. `tests/fit-ui.mjs` not rerun; online not tested with two phones |
 | Rules engine + bots tests | Done, 15 tests (`npm test`) |
 | Computers Easy / Medium / Hard | Done, measured: docs/levels.md |
 | Table look, sounds, animations | Done (_table 1.0.2, _fx) |

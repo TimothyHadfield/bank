@@ -178,20 +178,30 @@ function finish() {
   setTimeout(() => { if (G && G.s.over && finishedShown === key && !G.resultsSeen && !document.querySelector(".sheet-back")) showResults(); }, quick ? 2500 : 5000);
 }
 
+function resultTitle() {
+  const s = G.s, win = winners(s);
+  const me = G.here.length === 1 ? G.here[0] : -1;
+  return win.length > 1 ? "Shared win: " + win.map((i) => s.names[i]).join(" & ") : (win[0] === me ? "You win!" : s.names[win[0]] + " wins");
+}
 function showResults() {
   G.resultsSeen = true;
+  renderActions(); // under the sheet: the Game over bar, for when it is put away
   const s = G.s, win = winners(s);
   const order = s.scores.map((v, i) => i).sort((a, b) => s.scores[b] - s.scores[a]);
   const me = G.here.length === 1 ? G.here[0] : -1;
-  const title = win.length > 1 ? "Shared win: " + win.map((i) => s.names[i]).join(" & ") : (win[0] === me ? "You win!" : s.names[win[0]] + " wins");
+  const title = resultTitle();
   const elo = G.eloChange != null ? `<span class="muted">Rating ${G.eloChange >= 0 ? "+" : ""}${G.eloChange}</span>` : "";
   sheet(`<h3>${esc(title)}</h3>
     <ol class="ranks">${order.map((i) => `<li class="${win.includes(i) ? "win" : ""}${i === me ? " me" : ""}"><span class="dot" style="--c:${COLORS[i]}"></span><span class="grow">${esc(s.names[i])}</span><b class="num">${s.scores[i]}</b></li>`).join("")}</ol>
     ${elo}
-    <div class="row"><button class="btn primary grow" data-act="again">Play again</button><button class="btn grow" data-act="newsetup">New setup</button></div>`,
+    <div class="row"><button class="btn primary grow" data-act="again">Play again</button><button class="btn grow" data-act="newsetup">New setup</button></div>
+    <div class="row"><button class="btn grow" data-act="seeboard">See the board</button></div>`,
   (act) => {
     if (act === "again") { if (G.mode === "online") return; const k = G.lastSetup; G = null; if (k) newLocal(k); else showSetup(); }
     if (act === "newsetup") { quitGame(); }
+    // Tim, 2026-12-09: "Once a game finishes, the user wants to be able to see how everything went ... or just
+    // have a picture of the board". The sheet goes; the Game over bar's "Show result" brings it back.
+    if (act === "seeboard") renderActions();
   });
 }
 
@@ -329,7 +339,12 @@ function renderStanding() {
 function renderActions() {
   const el = $("#actions"); if (!el || !G) return;
   const s = G.s;
-  if (s.over) { el.innerHTML = `<button class="btn primary big grow" data-act="results">See results</button>`; return; }
+  if (s.over) {
+    el.innerHTML = G.resultsSeen
+      ? `<div class="endbar"><span>Game over · ${esc(resultTitle())}</span><button class="btn primary" data-act="results">Show result</button></div>`
+      : `<button class="btn primary big grow" data-act="results">See results</button>`;
+    return;
+  }
   const ins = hereIn();
   const can = canBankNow(s) && !busy;
   const rollerHere = G.here.includes(s.roller);

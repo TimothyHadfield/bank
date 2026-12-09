@@ -154,6 +154,10 @@ nav.tabs .brand { display: none; }
 .actions .bank { flex: 1.25 !important; }
 .actions .bank.done { background: #1d2a22; border-color: #2c4636; color: var(--good); opacity: 1; }
 .actions.multi { flex-direction: column; }
+/* "See the board" (Tim, 2026-12-09): the results put aside, this bar brings them back */
+.actions .endbar { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; font-weight: 700; }
+.actions .endbar span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.actions .endbar .btn { flex: none; }
 .banks { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 6px; }
 .bank-sm { min-height: 50px; min-width: 0; flex-direction: column; gap: 0; padding: 2px 4px; font-size: 13px; border-top: 3px solid var(--c); }
 .bank-sm span { font-size: 12.5px; font-weight: 650; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
