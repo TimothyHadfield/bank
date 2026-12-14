@@ -21,12 +21,53 @@ const SET_DEF = { pace: "wait", speed: "normal", early: true, mode: "computer", 
 const settings = Object.assign({}, SET_DEF, store.get("bank:settings", {}));
 const saveSettings = () => store.set("bank:settings", settings);
 
+// ------------------------------------------------------------------ game log + challenge games (kit 2.0)
+const LOG = { scoreName: "Final score", othersName: "Best opponent", roundsName: "Rounds", note: "Quitting is a loss.",
+  x: { best: { name: "Biggest bank" }, avg: { name: "Average bank" }, lost: { name: "Rounds lost to a 7", pct: true }, top: { name: "Rounds you scored most", pct: true }, place: { name: "Place", dp: 1 } } };
+const slotNow = () => (G && G.mode === "online" ? "online" : "g");
+const isChal = () => !!(Profile && G && !G.tutorial && Profile.isChallenge(slotNow()));
+const variantOf = (g) => [g.s.opts.rounds + " rounds", g.s.opts.early ? "" : "bank from roll 3", g.real ? "real dice" : ""].filter(Boolean).join(", ");
+function details() {
+  const s = G.s, me = G.here.length === 1 ? G.here[0] : -1;
+  const o = { slot: slotNow(), players: s.n, rounds: s.hist.length, variant: variantOf(G) };
+  if (me < 0) return o;
+  const mine = s.hist.map((h) => h.g[me]), banks = mine.filter((v) => v > 0), n = mine.length;
+  o.score = s.scores[me]; o.others = s.scores.filter((_, i) => i !== me);
+  o.x = { best: Math.max(0, ...banks), avg: banks.length ? banks.reduce((a, b) => a + b, 0) / banks.length : null, lost: n ? s.hist.filter((h) => h.bust && !h.g[me]).length / n : null,
+    top: n ? s.hist.filter((h) => h.g[me] > 0 && h.g[me] >= Math.max(...h.g)).length / n : null, place: s.over ? 1 + s.scores.filter((v) => v > s.scores[me]).length : null };
+  return o;
+}
+// follows the table: opens the record, or carries it on after a reload (repeats are ignored)
+function logSync() {
+  if (!Profile) return;
+  try {
+    if (G && G.mode === "online") {
+      if (!G.s.over && G.here.length) { const s = G.s, me = G.here[0];
+        Profile.begin({ slot: "online", key: String(G.gid), mode: "online", players: s.n, seat: s.round === 1 ? ((me - s.starter + s.n) % s.n) + 1 : null, variant: variantOf(G), opp: s.levels.filter((_, i) => s.kinds[i] === "computer") }); }
+      return;
+    }
+    if (!snap && !store.get("online.bank", null)) Profile.settle(false, "online");
+    if (!G || G.tutorial) { Profile.settle(false); return; }
+    if (G.s.over || G.recorded) return;
+    const s = G.s, many = G.here.length !== 1, comps = s.kinds.filter((k) => k === "computer").length;
+    Profile.begin({ key: String(G.gid), mode: many ? "friends" : "computer", level: many || !comps ? null : G.level, players: s.n, seat: many || G.first == null ? null : ((G.here[0] - G.first + s.n) % s.n) + 1,
+      variant: variantOf(G), opp: s.levels.filter((_, i) => s.kinds[i] === "computer"), daily: !!G.daily, challenge: G.fresh && !many ? undefined : false });
+  } catch (e) { /* stats never break the game */ }
+}
+// leaving a challenge game says what it costs first: true = it asked, and then() runs on yes
+function chalAsk(then) {
+  const slot = slotNow(), o = Profile && Profile.openGame(slot);
+  if (!o || !o.c) return false;
+  Profile.confirmQuit(slot).then((y) => { if (y) { Profile.abandon(slot); then(); } });
+  return true;
+}
+
 // ------------------------------------------------------------------ game holder
 // G.s = engine state; G.here = seats this device plays; G.mode = local | online
 let G = null;
 let busy = false, timer = null, online = null, snap = null, tab = "play", rng = Math.random;
 
-function saveGame() { if (G && G.mode === "local") store.set("bank:game", { s: G.s, here: G.here, level: G.level, tutorial: G.tutorial, daily: G.daily, gid: G.gid, recorded: G.recorded, kind: G.kind, real: G.real, undo: G.undo }); }
+function saveGame() { if (G && G.mode === "local") store.set("bank:game", { s: G.s, here: G.here, level: G.level, tutorial: G.tutorial, daily: G.daily, gid: G.gid, recorded: G.recorded, kind: G.kind, real: G.real, undo: G.undo, first: G.first, fresh: G.fresh }); }
 
 function newLocal({ people, computers, level, rounds, names, tutorial = false, daily = false, real = false }) {
   const seats = [];
@@ -37,7 +78,7 @@ function newLocal({ people, computers, level, rounds, names, tutorial = false, d
   const s = setup(seats.length, { rounds, early: settings.early }, rng, seats);
   if (tutorial) { s.roller = 0; s.levels = s.levels.map((l, i) => (s.kinds[i] === "computer" ? "tutor" : l)); }
   G = { mode: "local", s, here: seats.map((x, i) => (x.kind === "human" ? i : -1)).filter((i) => i >= 0), level, tutorial, daily,
-    gid: Date.now().toString(36), recorded: false, kind: people > 1 ? "friends" : "computer", real: !!real && !tutorial && !daily };
+    gid: Date.now().toString(36), recorded: false, kind: people > 1 ? "friends" : "computer", real: !!real && !tutorial && !daily, first: s.starter, fresh: true };
   saveGame();
   if (COACH) COACH.closeOffer();
   buildTable();
@@ -153,7 +194,7 @@ function finish() {
   const s = G.s, win = winners(s);
   const me = G.here.length === 1 ? G.here[0] : -1;
   const iWon = me >= 0 && win.includes(me);
-  if (!G.recorded && Profile && !G.tutorial) {
+  if (!G.recorded && Profile && !G.tutorial && (G.mode !== "online" || Profile.openGame("online"))) {
     G.recorded = true; saveGame();
     try {
       const comps = s.kinds.filter((k) => k === "computer").length;
@@ -164,6 +205,7 @@ function finish() {
         won: me < 0 ? null : iWon && win.length === 1, draw: iWon && win.length > 1,
         score: me >= 0 ? s.scores[me] : undefined, daily: !!G.daily,
         extra: { maxBank, players: s.n, level: G.level, rounds: s.opts.rounds, wonHard: iWon && G.level === "hard" && comps > 0 },
+        log: details(),
       });
       G.eloChange = res && res.elo ? res.elo.change : null;
     } catch (e) { /* stats must never break the game */ }
@@ -210,6 +252,7 @@ function showSetup() {
   clearTimeout(timer);
   const v = $("#v-play");
   const m = settings.mode;
+  logSync();
   const total = m === "computer" ? 1 + settings.computers : settings.people + settings.computers;
   const names = settings.names;
   v.innerHTML = `<div class="setup split"><div class="sa">
@@ -230,6 +273,7 @@ function showSetup() {
     <div class="seg" role="group" aria-label="Computer level">${["easy", "medium", "hard"].map((l) => `<button data-level="${l}" aria-pressed="${settings.level === l}">${LEVEL_NAMES[l]}</button>`).join("")}</div>` : ""}
     <div class="lbl-row"><span class="label">Rounds</span></div>
     <div class="seg" role="group" aria-label="Rounds">${ROUND_CHOICES.map((r) => `<button data-rounds="${r}" aria-pressed="${settings.rounds === r}">${r}</button>`).join("")}</div>
+    ${Profile && (m === "computer" || settings.people === 1) ? Profile.challengeHTML() : ""}
     <button class="btn primary big" data-act="start" ${total < 2 ? "disabled" : ""}>Start game<span class="sub">${total} players</span></button>`}
     <div class="links">
       <button class="btn small ghost" data-act="rules">Rules</button>
@@ -255,18 +299,22 @@ function startFromSetup() {
   newLocal(k); G.lastSetup = k;
 }
 function startTutorial() {
+  if (chalAsk(startTutorial)) return;
   closeSheet(); setTab("play");
   newLocal({ people: 1, computers: 2, level: "hard", rounds: 10, names: [], tutorial: true });
   G.lastSetup = { people: 1, computers: 2, level: "hard", rounds: 10, names: [] };
   tour().reset(); tour().start();
 }
 function startDaily() {
+  if (chalAsk(startDaily)) return;
   closeSheet(); setTab("play");
   const k = { people: 1, computers: 3, level: "hard", rounds: 10, names: [], daily: true };
   newLocal(k); G.lastSetup = null;
 }
 function quitGame() {
   closeSheet();
+  if (chalAsk(quitGame)) return;
+  if (Profile && G && !G.s.over) Profile.abandon(slotNow());
   if (G && G.mode === "online" && online) { online.leave(); online = null; snap = null; }
   G = null; store.del("bank:game"); clearTimeout(timer);
   if (COACH) { try { tour().stop(); } catch (e) { /* ignore */ } }
@@ -277,7 +325,7 @@ function quitGame() {
 function buildTable() {
   const v = $("#v-play");
   v.innerHTML = `<div class="game">
-    <div class="topbar"><span class="rnd" id="rnd"></span><span class="phase" id="phase"></span><button class="undo-btn" data-act="undo" aria-label="Undo the last move" hidden>Undo</button><button class="q" data-act="rules" aria-label="Rules">?</button></div>
+    <div class="topbar"><span class="rnd" id="rnd"></span><span class="phase" id="phase"></span><span id="chalMark"></span><button class="undo-btn" data-act="undo" aria-label="Undo the last move" hidden>Undo</button><button class="q" data-act="rules" aria-label="Rules">?</button></div>
     <div class="seats" id="seats"></div>
     <div class="felt tbl-surface tbl-felt-green" id="felt">
       <div class="msg" id="msg"></div>
@@ -301,6 +349,8 @@ function chips(pot) { const c = $("#chips"); if (c) TABLE.chips(c, Math.min(pot,
 function renderTable() {
   if (!G || !$("#seats")) return;
   const s = G.s;
+  logSync();
+  $("#chalMark").innerHTML = isChal() ? Profile.markHTML(slotNow()) : "";
   $("#rnd").innerHTML = `Round <b>${Math.min(s.round, s.opts.rounds)}</b>/${s.opts.rounds}`;
   if (s.over) { const p = $("#phase"); p.className = "phase"; p.textContent = "Game over"; }
   else setPhase(s.roll, s.opts);
@@ -324,7 +374,7 @@ function renderTable() {
   renderActions();
   renderSide();
   const ub = $("[data-act=undo]");
-  if (ub) ub.hidden = !(G.mode === "local" && G.real && G.undo && G.undo.length);
+  if (ub) ub.hidden = !(G.mode === "local" && G.real && !isChal() && G.undo && G.undo.length);
 }
 function renderStanding() {
   const s = G.s, el = $("#standing"); if (!el) return;
@@ -536,6 +586,7 @@ function onlineSetupHTML() {
   return `<div class="panel online">
     <input class="txt" id="oname" maxlength="14" placeholder="Your name" value="${esc((Profile && Profile.name) || "")}">
     <div class="row"><button class="btn primary grow" data-act="create">New room</button></div>
+    ${Profile ? Profile.challengeHTML() : ""}
     <div class="row"><input class="txt code" id="ocode" maxlength="5" placeholder="CODE" value="${esc(code)}"><button class="btn" data-act="join">Join</button></div>
   </div>`;
 }
@@ -565,7 +616,7 @@ async function joinRoom() {
 function onSnap(sn) {
   const prevSnap = snap; snap = sn;
   if (sn.status === "lobby" || sn.status === "joining") { G = null; renderLobby(); return; }
-  if (sn.status === "closed" || sn.status === "left" || sn.status === "none") { G = null; online = null; snap = null; toast("The room closed."); renderAll(); return; }
+  if (sn.status === "closed" || sn.status === "left" || sn.status === "none") { if (Profile && sn.status !== "none") Profile[sn.status === "closed" ? "cancel" : "abandon"]("online"); G = null; online = null; snap = null; toast("The room closed."); renderAll(); return; }
   if (!sn.pub) return;
   const first = !G || G.mode !== "online";
   const prev = G && G.mode === "online" ? G.s : null;
@@ -651,7 +702,7 @@ function shareRoom() {
 }
 /** Real-dice mode: take back the last roll or bank (a mis-tapped die). */
 function undoMove() {
-  if (!G || G.mode !== "local" || !G.real || busy || !G.undo || !G.undo.length) return;
+  if (!G || G.mode !== "local" || !G.real || isChal() || busy || !G.undo || !G.undo.length) return;
   clearTimeout(timer);
   G.s = G.undo.pop(); finishedShown = null; saveGame();
   closeSheet(); buildTable(); msg("Took back the last move."); schedule();
@@ -693,7 +744,7 @@ function boot() {
   if (FX) FX.init({ game: "bank", accent: "#f0b354" });
   if (Profile) {
     Profile.init({
-      game: "bank",
+      game: "bank", log: LOG,
       levels: [{ id: "easy", name: "Easy", rating: 1115 }, { id: "medium", name: "Medium", rating: 1200 }, { id: "hard", name: "Hard", rating: 1255 }],
       modes: { friends: { name: "Pass & play" }, online: { name: "Online" } },
       achievements: [

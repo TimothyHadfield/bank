@@ -1,6 +1,8 @@
 # Bank: progress
 
 ## START HERE
+2026-12-14 (pwa 13): **game log + challenge games** (profile kit 2.0, copied unchanged). `logSync()` in `js/app.mjs` runs on every `renderTable()` and on the setup screen; names and per-game numbers are `LOG`/`details`. A challenge game has no real-dice Undo. Pass-and-play is logged but never a challenge. Online records open when the game starts; not checked on live Firebase. Test: `node tests/challenge-ui.mjs <url> <outDir>`.
+
 Last updated 2026-11-27 (fit pass). Read this file, then CLAUDE.md, then docs/levels.md, docs/online.md and docs/rules-check.md. chat.md has the session log.
 Live: https://timothyhadfield.github.io/bank/ · repo TimothyHadfield/bank (Pages, main / root).
 
