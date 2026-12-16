@@ -1,5 +1,6 @@
 // Bank — the page: setup, the table, scores, settings, local play driver, online rooms, coach, profile.
 import { setup, apply, toAct, canBankNow, winners, game, DEFAULT_OPTIONS, ROUND_CHOICES, normOptions } from "./engine.mjs";
+import { findPlayers } from "./online.js?v=9e5f984d";
 
 const FX = window.FX, TABLE = window.TABLE, COACH = window.COACH, Profile = window.Profile;
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -593,7 +594,7 @@ function onlineSetupHTML() {
 function wireOnlineSetup() { /* handled by the delegated click handler */ }
 async function getOnline() {
   if (online) return online;
-  const mod = await import("./online.js?v=a3d0418b");
+  const mod = await import("./online.js?v=9e5f984d");
   online = mod.createOnline({ game, gameId: "bank", botDelayMs: 1500 });
   online.on("change", onSnap);
   online.on("error", (m) => toast(m));
@@ -608,11 +609,12 @@ async function createRoom() {
 }
 async function joinRoom() {
   const name = ($("#oname").value || "Guest").trim(), code = ($("#ocode").value || "").trim().toUpperCase();
-  if (code.length !== 5) { toast("Room codes have 5 letters."); return; }
+  if (!/^([0-9]{2}|[A-Z0-9]{4,8})$/.test(code)) { toast("Type the room code."); return; }
   const o = await getOnline();
   const r = await o.joinRoom(code, name);
   if (!r.ok) toast(r.message);
 }
+if (ONLINE_ON) findPlayers({ online: () => getOnline(), code: "#ocode", join: "[data-act=join]", create: "[data-act=create]" });
 function onSnap(sn) {
   const prevSnap = snap; snap = sn;
   if (sn.status === "lobby" || sn.status === "joining") { G = null; renderLobby(); return; }

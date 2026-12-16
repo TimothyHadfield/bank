@@ -1,7 +1,7 @@
 # Online rooms (on since 2026-10-27)
 
 Online rooms use the shared `_online` kit (v2, `js/online.js`, byte-identical copy) on the existing Firestore project
-`th-board-games` (no new services). Friend rooms by 5-letter code only; empty seats at start become computers.
+`th-board-games` (no new services). Friend rooms by 2-digit code or the "Find players" list (2026-12-16); empty seats at start become computers.
 
 Tim, 2026-10-27: "I don't think my games are going to have many users for a long time. I think it'll be okay to enable
 it to all games for now and we can disable it later if it becomes too much".
