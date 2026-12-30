@@ -34,6 +34,7 @@ A real Bank dice game that beats the paid iOS app ("Bank – A Dice Game", Micah
 - "I want to make our boardgames the best in every single metric we can."
 
 ## Traps
+- **2026-12-30: game-pwa kit 1.5.0** (build 15): the "New version" check no longer fires on a deploy that didn't happen. A newer server date is only a hint now; the live files must really differ (`js/pwa.js`, `sw.js`, `tools/pwa-check.mjs` copied unchanged).
 - **Kits re-copied 2026-10-28 (w3-sweep): game-coach 1.2.0 + game-pwa 1.4.0.** The first-visit offer uses `place:'auto', avoid:['[data-act="start"]']`; the old `--coach-offer-bottom` override is gone (measured: covers neither tab bar nor Start at 393×659, 320×568, 659×393; pwa-check 18/18).
 - **Kits re-copied 2026-10-27 (kitfix):** game-coach 1.1.0 (rules tabs wrap instead of scrolling sideways; a note beside a tall target keeps title + 2 lines + buttons) and game-pwa 1.3.0 (`data-extra` on the pwa.js tag caches files loaded later by script). Copies stay byte-identical to `../_coach` / `../_pwa`.
 - **`online` in js/app.mjs is the room controller, made on every load** (to resume a room), so it is never a sign of "in a room". `PWA.safeToReload` tests `snap` (the room snapshot) instead. The old `!online` test kept pwa-check at 16/18 (no auto-move to a new build ever); fixed 2026-10-27 kitsweep, 18/18 WebKit.
