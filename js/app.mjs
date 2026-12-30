@@ -1,6 +1,6 @@
 // Bank — the page: setup, the table, scores, settings, local play driver, online rooms, coach, profile.
 import { setup, apply, toAct, canBankNow, winners, game, DEFAULT_OPTIONS, ROUND_CHOICES, normOptions } from "./engine.mjs";
-import { findPlayers } from "./online.js?v=f6b7aa0c";
+import { findPlayers } from "./online.js?v=7fa634ee";
 
 const FX = window.FX, TABLE = window.TABLE, COACH = window.COACH, Profile = window.Profile;
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -595,7 +595,7 @@ function onlineSetupHTML() {
 function wireOnlineSetup() { /* handled by the delegated click handler */ }
 async function getOnline() {
   if (online) return online;
-  const mod = await import("./online.js?v=f6b7aa0c");
+  const mod = await import("./online.js?v=7fa634ee");
   online = mod.createOnline({ game, gameId: "bank", botDelayMs: 1500 });
   online.on("change", onSnap);
   online.on("error", (m) => toast(m));
