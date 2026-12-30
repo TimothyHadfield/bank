@@ -301,3 +301,9 @@ table.scores td.lead { color: var(--accent-warm); }
   .names.many .txt { min-height: 34px; }
   .setup .seg button { min-height: 34px; }
 }
+/* the game's icon at the top left: opens the menu of all games (on a laptop the tab bar has it) */
+.hub { position: relative; flex: none; display: block; width: 26px; height: 26px; }
+.hub img, .hero .hub img { display: block; width: 26px; height: 26px; border-radius: 6px; }
+.hub::after { content: ""; position: absolute; inset: -8px -10px -8px -8px; }
+.hero { position: relative; } .hero .hub { position: absolute; left: 0; top: 50%; margin-top: -13px; }
+@media (min-width: 900px) { .hub { display: none; } }

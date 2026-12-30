@@ -257,7 +257,7 @@ function showSetup() {
   const total = m === "computer" ? 1 + settings.computers : settings.people + settings.computers;
   const names = settings.names;
   v.innerHTML = `<div class="setup split"><div class="sa">
-    <div class="hero"><div class="hero-dice"><span class="hd" id="hd1"></span><span class="hd" id="hd2"></span></div><h1>Bank</h1></div>
+    <div class="hero"><a class="hub" href="../" aria-label="All games"><img src="icon.svg" alt=""></a><div class="hero-dice"><span class="hd" id="hd1"></span><span class="hd" id="hd2"></span></div><h1>Bank</h1></div>
     <div class="seg" role="group" aria-label="Mode">
       ${[["computer", "Computers"], ["friends", "Pass & play"], ["online", "Online"]].map(([k, t]) => `<button data-mode="${k}" aria-pressed="${m === k}">${t}</button>`).join("")}
     </div>
@@ -326,7 +326,7 @@ function quitGame() {
 function buildTable() {
   const v = $("#v-play");
   v.innerHTML = `<div class="game">
-    <div class="topbar"><span class="rnd" id="rnd"></span><span class="phase" id="phase"></span><span id="chalMark"></span><button class="undo-btn" data-act="undo" aria-label="Undo the last move" hidden>Undo</button><button class="q" data-act="rules" aria-label="Rules">?</button></div>
+    <div class="topbar"><a class="hub" href="../" aria-label="All games"><img src="icon.svg" alt=""></a><span class="rnd" id="rnd"></span><span class="phase" id="phase"></span><span id="chalMark"></span><button class="undo-btn" data-act="undo" aria-label="Undo the last move" hidden>Undo</button><button class="q" data-act="rules" aria-label="Rules">?</button></div>
     <div class="seats" id="seats"></div>
     <div class="felt tbl-surface tbl-felt-green" id="felt">
       <div class="msg" id="msg"></div>
