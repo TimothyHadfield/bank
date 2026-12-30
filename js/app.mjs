@@ -491,7 +491,8 @@ const RULES = [
     <li><a href="https://www.youtube.com/watch?v=xHHGJfrKaVU" target="_blank" rel="noopener">How to play BANK</a> <span class="muted">· Misclick, 1:56</span></li></ul>
     <p class="tip">Only a few real Bank videos exist so far. Both teach the same rules as this app.</p>` },
 ];
-function openRules(open) { COACH.rules({ title: "How to play Bank", sections: RULES, open }); }
+// onClose + backStep (profile kit): the phone's Back closes the rules
+function openRules(open) { COACH.rules({ title: "How to play Bank", sections: RULES, open, onClose: Profile && Profile.backStep(() => COACH.closeRules()) }); }
 
 function tutorialRng(n) {
   const r = COACH.rng(7);
