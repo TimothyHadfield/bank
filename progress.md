@@ -1,6 +1,7 @@
 # Bank: progress
 
 ## START HERE
+2027-01-01 (pwa 23): **shared kits swapped: `online.js` e980ca45, profile 2.5.2, fx 1.0.4** (nobody waits after the host's page reloads right after a friend's move; leaving takes at most about 3 s). `js/app.mjs`: Leave in the lobby really leaves the room, a room already left can't say "closed" over the next game, a join that was left says nothing (`r.left`). "Joining…" has no Cancel button (Tim's call if it should).
 2026-12-14 (pwa 13): **game log + challenge games** (profile kit 2.0, copied unchanged). `logSync()` in `js/app.mjs` runs on every `renderTable()` and on the setup screen; names and per-game numbers are `LOG`/`details`. A challenge game has no real-dice Undo. Pass-and-play is logged but never a challenge. Online records open when the game starts; not checked on live Firebase. Test: `node tests/challenge-ui.mjs <url> <outDir>`.
 
 Last updated 2026-11-27 (fit pass). Read this file, then CLAUDE.md, then docs/levels.md, docs/online.md and docs/rules-check.md. chat.md has the session log.

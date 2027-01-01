@@ -20,3 +20,6 @@
 - **Found (8 people on one phone, 14-letter names, 4-digit scores):** the per-person BANK buttons ran off the right edge (393, 1280) or wrapped to 3 columns and pushed Roll under the tab bar (320); sideways the buttons sat 106 px under the tab bar; at 320 the "+412" gains overlapped the scores and names showed 4 letters; laptop score sheet hid the last 2 players (87 px sideways scroll); gains and "7 = +70" at 11 px; the "?" rules button a 22 px tap.
 - **Built (css/style.css only, v6, build 11):** bank buttons share the row (minmax 0); the table shrinks first and the dice/pot scale with its real height (container queries); sideways Roll sits beside the bank buttons; narrow 4-a-row seats drop the redundant dot and tighten padding; gains/status and the phase line 12 px, bank-button names 12.5 px; 36 px+ invisible tap area on "?" and Undo; laptop score sheet widens with 6+ players.
 - **Verified:** new `tests/fit-ui.mjs` (3 games x 5 sizes, 206 checks) fails 62 on the old code, all pass now; `npm test` 16/16; pwa-check 18/18 WebKit; screenshots looked at.
+
+## 2027-01-01: shared kits e980ca45 / 2.5.2 / 1.0.4 (kit rollout builder, pwa 23)
+- Kits copied; the lobby's Leave leaves the room, no message for a join that was left. Verified on the emulators in WebKit (join with the host away, reload without internet, host reload after a friend's move) + `npm test`.

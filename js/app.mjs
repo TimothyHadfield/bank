@@ -1,6 +1,6 @@
 // Bank — the page: setup, the table, scores, settings, local play driver, online rooms, coach, profile.
 import { setup, apply, toAct, canBankNow, winners, game, DEFAULT_OPTIONS, ROUND_CHOICES, normOptions } from "./engine.mjs";
-import { findPlayers } from "./online.js?v=b68202f2";
+import { findPlayers } from "./online.js?v=e980ca45";
 
 const FX = window.FX, TABLE = window.TABLE, COACH = window.COACH, Profile = window.Profile;
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -316,7 +316,7 @@ function quitGame() {
   closeSheet();
   if (chalAsk(quitGame)) return;
   if (Profile && G && !G.s.over) Profile.abandon(slotNow());
-  if (G && G.mode === "online" && online) { online.leave(); online = null; snap = null; }
+  if (snap && online) { const o = online; online = null; snap = null; o.leave(); }   // also from the lobby, where no game is dealt yet
   G = null; store.del("bank:game"); clearTimeout(timer);
   if (COACH) { try { tour().stop(); } catch (e) { /* ignore */ } }
   renderAll();
@@ -595,10 +595,11 @@ function onlineSetupHTML() {
 function wireOnlineSetup() { /* handled by the delegated click handler */ }
 async function getOnline() {
   if (online) return online;
-  const mod = await import("./online.js?v=b68202f2");
+  const mod = await import("./online.js?v=e980ca45");
   online = mod.createOnline({ game, gameId: "bank", botDelayMs: 1500 });
-  online.on("change", onSnap);
-  online.on("error", (m) => toast(m));
+  const o = online;   // a room we already left still says "closed" a moment later: not for the game on screen now
+  o.on("change", (sn) => { if (online === o) onSnap(sn); });
+  o.on("error", (m) => toast(m));
   return online;
 }
 async function createRoom() {
@@ -613,7 +614,7 @@ async function joinRoom() {
   if (!/^([0-9]{2}|[A-Z0-9]{4,8})$/.test(code)) { toast("Type the room code."); return; }
   const o = await getOnline();
   const r = await o.joinRoom(code, name);
-  if (!r.ok) toast(r.message);
+  if (!r.ok && !r.left) toast(r.message);
 }
 if (ONLINE_ON) findPlayers({ online: () => getOnline(), code: "#ocode", join: "[data-act=join]", create: "[data-act=create]" });
 function onSnap(sn) {
