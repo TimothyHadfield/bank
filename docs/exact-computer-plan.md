@@ -23,6 +23,28 @@ Built on branch `exact-computer`; **off and not live**. What the December plan g
 5. **Phone**: table at most 150 KB gzipped, a decision under 20 ms.
 6. **Nothing hidden**: a decision reads only public fields and never touches the dice.
 
+### Results, 2027-01-01 (measured: `node tests/exact-read.mjs`, run once, bars committed before it in 38dc431)
+| Exact against | Win share (tie = half) | Won / tied / lost |
+|---|---|---|
+| today's Hard, 20 rounds | 96.65% [96.40, 96.90] | 19,329 / 2 / 669 |
+| today's Hard, 15 rounds | 95.62% [95.33, 95.90] | 19,112 / 23 / 865 |
+| today's Hard, 10 rounds | 93.09% [92.75, 93.44] | 18,518 / 202 / 1,280 |
+| today's Hard, 5 rounds | 93.57% [93.23, 93.90] | 18,677 / 73 / 1,250 |
+| `waiter` (perfect rival) | 50.00% | 0 / 5,000 / 0 |
+| `sharp` (knows the copying trick) | 84.32% [83.31, 85.33] | 4,216 / 0 / 784 |
+| random / easy / medium | 99.40% / 97.38% / 97.66% | 5,000 games each |
+
+- All six bars passed. Solved against simulated (20 000 games each): 96.66 / 96.68, 84.50 / 84.27, 66.78 / 66.62, 33.06 / 33.14 (all within 1 standard error).
+- For scale, not bars (5 000 games each, 20 rounds, turn order as offline today): Hard against Hard 49.94%; **today's Hard against `sharp` wins only 8.74%**; exact play that may *not* answer a bank gets 77.76% against Hard and 38.11% against `sharp`. So answering a bank is what makes the level hard to beat.
+- Solved against a perfect rival from 0-0 (`node tools/solve-worst.mjs 400 800`, true value between the two numbers). Allowed to answer a bank: exactly 50% at every length, 100% from any lead, 0% from behind, as the proof says. Not allowed (offline today), the best any computer could guarantee: 5 rounds 45.7-46.2%, 10 rounds 28.7-30.1%, 15 rounds 20.2-22.6%, 20 rounds 15.4-18.4%. "No banking before roll 3" changes none of these.
+- Table 7.7 KB gzipped. A decision takes under 1 ms in headless WebKit on the laptop (`node tests/exact-ui.mjs`); not timed on a real phone.
+
+### What switching it on takes (not done, needs Tim)
+1. His yes to how it feels: ahead, it never banks first and copies each bank on the same pot, so its lead never shrinks; level, it lets him bank first and then rolls once more. A game where he never banks first ends 0-0.
+2. A name (proposal only: "Expert", like the other games), shown only with one person and one computer, since with more players it plays as Hard.
+3. In js/app.mjs: load `js/exact.mjs` before such a game starts (also when a saved or online game with that level is opened), a button in the level row, a `LEVEL_NAMES` entry and a stats rating. Add both files to the offline cache and raise `data-version`.
+4. A check in two-phone online play (not run).
+
 ## Decided by Tim
 - (nothing yet)
 
