@@ -3,7 +3,25 @@
 > **Tim asked (2026-12-11):** "I'm really curious about AI skills in a online simple game and how they get so good. A while ago we worked on Bank AI and we made an evolution and whatnot that was alright but it seemed like it wasn't great and didn't get into the "perfect decision" range. Bank is a game that is maybe not amazing for a AI to be good at but maybe it is. We then went and tried to make a nural network I think and train it and I don't think I actually got thar far in making it good. I origonally reffered to the Dominion AI on the IOS app and whatnot becuase it seems actually perfect and is incredibly hard to beat in any way. We read the article written about how it was made and tried to recreate it but didn't get great results. I eventually kinda gave up. I then more recently just gave like a simple prompt that said improve the AI in all the games but don't really know what happened and don't think that was a great way to actually improve them. Now it's much later and we have a more talented Ai so I'm thinking that maybe we should relook at it again. what do you think about it?"
 > **Instruction:** none given to build. Project rule: new formulas/models → plan first, tell Tim before building. So: planning only.
 
-**Status:** NOTHING IS BUILT · Read first: The answer, What exists today, Phases.
+**Status:** phases 0 and 1 built on branch `exact-computer`, switched off, not live · Read first: Checked against the code.
+
+## Checked against the code, 2027-01-01 (this section rules over the older text below)
+Built on branch `exact-computer`; **off and not live**. What the December plan got wrong or left out:
+- **Turn order.** After a roll the computer speaks first, then the person (the plan has this). What happens after the *person* banks depends on where you play, and the plan missed it: **offline** (`localAct` / `schedule` in js/app.mjs) the computer is not asked again and must roll at least once; **online** (js/online.js calls `game.bot`) it may bank the same pot.
+- **So perfect play is not a big table of close races.** Whoever is ahead can wait and copy every bank; the lead then never shrinks. Proof, when the computer may answer a bank (D = its lead): the computer waits; if the rival banks, it banks the same pot (D unchanged); if the round busts, D is unchanged. So D > 0 is a certain win and D = 0 is at least a tie. A rival who waits and copies does the same, so against a perfect rival D < 0 is a certain loss and level is worth exactly one half. Also: at level, if the rival banks first, one more roll puts the computer ahead 5 times in 6, and then it has won.
+- **"Luck caps the gain to a few points" is wrong** for the same reason: the edge comes from who has the last word, not from the dice.
+- **Offline as it is today no computer can be made hard to beat**: a person who copies when ahead holds every lead, and each bank of theirs costs the computer a 1-in-6 bust. The level therefore needs to answer a bank; that is a small rule in js/engine.mjs for this level only (`answerBank`).
+- **Behind, "exact" says nothing** (every move loses to a perfect rival), so catching up is solved against a fixed model of an ordinary rival instead (`MODEL` in tools/solve-exact.mjs). That part is optimal against the model, not proved against everyone.
+- **Self-play can't check the table** (two exact seats tie every game). The checks are brute force over the real engine, and simulated games against the model and the perfect rival.
+- bots.mjs, engine.mjs and net-weights.mjs had not changed since the frozen baseline (1cc560d), so `tests/baseline-ai.mjs` from `ai-strength` is still today's Hard. Its three files were copied here instead of merging the old branch.
+
+### Bars, written before the first counted game
+1. **Solver = brute force** on the small game: every value within 1e-9.
+2. **Solver = simulation**: exact against `model`, 20 000 games each from level/20 rounds, 50 behind/10, 200 behind/10, 100 behind/2; each simulated share within 2.6 standard errors of the solved value.
+3. **Never below half**: against `waiter`, `sharp`, `random`, easy and medium (5 000 games each, 20 rounds) the win share is never significantly below 50%, and no game is lost from a lead (every game checked).
+4. **Against today's Hard** (`base` in a person's seat, one read, seed 11): 20 000 games at 20 rounds is the headline; 20 000 each at 5, 10 and 15 rounds too. Pass = interval clear of 50% at every length.
+5. **Phone**: table at most 150 KB gzipped, a decision under 20 ms.
+6. **Nothing hidden**: a decision reads only public fields and never touches the dice.
 
 ## Decided by Tim
 - (nothing yet)

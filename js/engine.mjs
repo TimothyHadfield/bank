@@ -3,7 +3,7 @@
 // Rolls 1-3 of a round: a 7 adds 70, doubles add their face value. From roll 4: a 7 ends the round
 // (everyone still in gets nothing), doubles double the pot. Anyone still in may bank at any time;
 // banking adds the pot to your score and sits you out for the rest of the round.
-import { decide } from "./bots.mjs";
+import { decide, POLICIES } from "./bots.mjs";
 
 export const MIN_SEATS = 2, MAX_SEATS = 8;
 export const ROUND_CHOICES = [5, 10, 15, 20];   // 5 = quick game (the iOS app offers it; the rulebook says 10, 15 or 20)
@@ -41,7 +41,7 @@ export function setup(n, options = {}, rng = Math.random, seats = []) {
     const s = seats[i] || {};
     kinds.push(s.kind === "computer" ? "computer" : "human");
     names.push(String(s.name || (s.kind === "computer" ? "Computer " + (i + 1) : "Player " + (i + 1))).slice(0, 18));
-    levels.push(["easy", "medium", "hard"].includes(s.level) ? s.level : (options.level || "medium"));
+    levels.push(["easy", "medium", "hard"].includes(s.level) || (s.level === "exact" && POLICIES.exact) ? s.level : (options.level || "medium"));
   }
   const first = Math.floor(rng() * n);
   return {
@@ -94,6 +94,16 @@ function computersDecide(s, rng) {
   if (want.length) afterBanks(s);
 }
 
+/** 2 players, level "exact" (off, js/exact.mjs): it may answer a bank on the same pot, like a person can.
+ *  The other levels only speak right after a roll (offline) or when they hold the dice (online, `bot`). */
+function answerBank(s, seat, rng) {
+  const other = 1 - seat;
+  if (s.n !== 2 || s.over || !s.banked[seat] || s.banked[other]) return;
+  if (s.kinds[other] !== "computer" || s.levels[other] !== "exact" || !decide(s, other, rng)) return;
+  bankSeat(s, other);
+  afterBanks(s);
+}
+
 export function toAct(s) {
   if (s.over) return [];
   const set = new Set([s.roller]);
@@ -127,6 +137,7 @@ export function apply(state, seat, action, rng = Math.random) {
     if (!canBankNow(s)) throw new Error(s.roll < 3 && !s.opts.early ? "No banking until 3 rolls are in." : "Nothing to bank yet.");
     bankSeat(s, seat);
     afterBanks(s);
+    answerBank(s, seat, rng);
     return s;
   }
   throw new Error("Unknown move.");

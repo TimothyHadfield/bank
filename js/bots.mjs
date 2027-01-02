@@ -155,5 +155,5 @@ export const POLICIES = { easy, medium, hard, rules, tutor };
 export function decide(s, me, rng) {
   const lvl = s.levels[me] || "medium";
   if (s.roll < 3 && lvl !== "easy") return false;
-  return !!POLICIES[lvl](s, me, rng);
+  return !!(POLICIES[lvl] || hard)(s, me, rng);      // "exact" without js/exact.mjs loaded plays as Hard
 }
