@@ -47,8 +47,9 @@ export function setup(n, options = {}, rng = Math.random, seats = []) {
     levels.push([s.level, options.level].find(known) || "medium");   // online rooms give the level only in the options
   }
   const first = Math.floor(rng() * n);
+  const secret = sealed({ kinds, levels }) ? { salt: Math.floor(rng() * 1e9) } : {};
   return {
-    n, kinds, names, levels, opts,
+    ...secret, n, kinds, names, levels, opts,
     round: 1, roll: 0, pot: 0, roller: first, starter: first,
     scores: Array(n).fill(0), banked: Array(n).fill(false), gains: Array(n).fill(0),
     dice: null, rid: 0, ev: [], hist: [], over: false,
@@ -88,23 +89,32 @@ function afterBanks(s) {
   if (s.banked[s.roller]) s.roller = nextIn(s, s.roller);
 }
 
+/** A table with an Expert computer plays sealed (docs/fair-expert-plan.md): the computers choose right after the roll, before
+ *  any person does, and the choice stays hidden in s.seal until nobody can bank that pot any more. Nobody sees anybody's
+ *  choice early: the computers never learn that a person banked this pot, and a person never sees a computer bank it first. */
+const sealed = (s) => s.levels.some((l, i) => l === "exact" && s.kinds[i] === "computer");
+const personIn = (s) => inRound(s).some((i) => s.kinds[i] === "human");
+
 /** Computer seats decide after every roll (inside the same move: 1 write per roll online). */
 function computersDecide(s, rng) {
   if (!canBankNow(s)) return;
   const want = [];
   for (const i of inRound(s)) if (s.kinds[i] === "computer" && decide(s, i, rng)) want.push(i);
+  if (sealed(s) && personIn(s)) { s.seal = want; return; }
   for (const i of want) bankSeat(s, i);   // simultaneous: all decided on the same pot
   if (want.length) afterBanks(s);
 }
 
-/** 2 players, level "exact" (Expert, js/exact.mjs): it may answer a bank on the same pot, like a person can.
- *  The other levels only speak right after a roll (offline) or when they hold the dice (online, `bot`). */
-function answerBank(s, seat, rng) {
-  const other = 1 - seat;
-  if (s.n !== 2 || s.over || !s.banked[seat] || s.banked[other]) return;
-  if (s.kinds[other] !== "computer" || s.levels[other] !== "exact" || !decide(s, other, rng)) return;
-  bankSeat(s, other);
-  afterBanks(s);
+/** Pay the sealed banks on the pot they were chosen for. */
+function openSeal(s) {
+  for (const i of s.seal || []) bankSeat(s, i);
+  delete s.seal;
+}
+
+/** The table as it was before anybody banked the current pot (pots only grow, so a gain equal to the pot is this pot's). */
+function beforeBanks(s) {
+  const now = s.banked.map((b, i) => b && s.gains[i] === s.pot);
+  return { ...s, seal: undefined, banked: s.banked.map((b, i) => b && !now[i]), scores: s.scores.map((v, i) => (now[i] ? v - s.pot : v)) };
 }
 
 export function toAct(s) {
@@ -121,6 +131,10 @@ export function apply(state, seat, action, rng = Math.random) {
   s.ev = [];
   if (action.t === "roll") {
     if (seat !== s.roller) throw new Error("It's not your roll.");
+    if (s.seal) {                                     // the dice move: the pot is closed, the sealed banks come out
+      openSeal(s);
+      if (s.banked[seat]) seat = s.roller = nextIn(s, seat);   // a computer that banked hands the dice on before this roll
+    }
     const a = d6(rng), b = d6(rng);
     s.roll += 1; s.rid += 1;
     const e = rollEffect(s.roll, a, b, s.pot);
@@ -139,8 +153,8 @@ export function apply(state, seat, action, rng = Math.random) {
     if (action.rid != null && action.rid !== s.rid) throw new Error("Too late: the dice already rolled.");
     if (!canBankNow(s)) throw new Error(s.roll < 3 && !s.opts.early ? "No banking until 3 rolls are in." : "Nothing to bank yet.");
     bankSeat(s, seat);
+    if (s.seal && !personIn(s)) openSeal(s);          // the last person is out: nobody is left to hide it from
     afterBanks(s);
-    answerBank(s, seat, rng);
     return s;
   }
   throw new Error("Unknown move.");
@@ -154,6 +168,10 @@ export function winners(s) {
 /** Bot hook for the online kit: only ever asked when a computer holds the dice. */
 export function bot(ctx, seat, rng = Math.random) {
   const s = ctx.state || ctx.pub;
+  if (sealed(s) || s.levels[seat] === "exact") {   // computers chose at the roll already; one that stands in for a person who left chooses blind too
+    if (s.kinds[seat] === "computer" || !canBankNow(s) || s.banked[seat]) return { t: "roll" };
+    return decide(beforeBanks(s), seat, rng) ? { t: "bank", rid: s.rid } : { t: "roll" };
+  }
   if (canBankNow(s) && !s.banked[seat] && decide(s, seat, rng)) return { t: "bank", rid: s.rid };
   return { t: "roll" };
 }
@@ -162,7 +180,11 @@ export const game = {
   id: "bank",
   minSeats: MIN_SEATS, maxSeats: MAX_SEATS,
   setup, toAct, apply,
-  publicView: (s) => s,            // nothing is secret in Bank
+  publicView: (s) => {             // only Expert tables have secrets: the sealed choices and what their draws come from
+    if (!("seal" in s) && !("salt" in s)) return s;
+    const { seal, salt, ...open } = s;
+    return open;
+  },
   privateView: () => null,
   bot,
   isOver: (s) => !!s.over,

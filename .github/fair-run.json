@@ -1,6 +1,6 @@
 {
   "what": "2-player table for the page, checked against the worst rival on the shipped grid (not counted games)",
-  "minutes": 45,
+  "minutes": 46,
   "jobs": [
     { "name": "table-35-600", "py": "numpy", "run": "python tools/fair/duel-table.py 0.35,0.15 600 out/fair-duel.mjs out/fair-duel-cases.json 48" }
   ]

@@ -11,8 +11,9 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const COLORS = ["#6ea8fe", "#f0b354", "#6ee7a8", "#f08c8c", "#c49bff", "#5fd4e0", "#f2a3d0", "#cfd56b"];
 const LEVEL_NAMES = { easy: "Easy", medium: "Medium", hard: "Hard", exact: "Expert", tutor: "Hard" };
 const LEVEL_BADGE = (l) => (l === "exact" ? "Ex" : LEVEL_NAMES[l][0]);   // on the seat; "E" is Easy
-// Expert only exists with one person against one computer; at any other table the level is Hard
-const expertFits = (people, computers) => people === 1 && computers === 1;
+// table sizes where Expert passed its bars (docs/fair-expert-plan.md); at any other size the level is Hard
+const EXPERT_SIZES = [2, 3, 4, 5, 6, 7, 8];
+const expertFits = (people, computers) => computers > 0 && EXPERT_SIZES.includes(people + computers);
 const levelFor = (people, computers) => (settings.level === "exact" && !expertFits(people, computers) ? "hard" : settings.level);
 const DIE_ICON = '<svg class="dieic" viewBox="0 0 16 16" aria-label="rolling"><rect x="1.5" y="1.5" width="13" height="13" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="5.5" cy="5.5" r="1.4" fill="currentColor"/><circle cx="10.5" cy="10.5" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/></svg>';
 const TRAINER = "https://timothyhadfield.github.io/bank-ai-trainer/";
@@ -123,11 +124,14 @@ async function present(prev, s) {
   busy = true; renderActions();
   try {
     const evs = s.ev || [];
-    const roll = evs.find((e) => e.t === "roll");
+    const at = evs.findIndex((e) => e.t === "roll"), roll = evs[at];
+    const first = evs.slice(0, Math.max(0, at)).filter((e) => e.t === "bank");   // Expert tables: banks on the pot before this roll
+    for (const b of first) showBank(b);
+    if (first.length) await wait(fast(1000));
     if (roll) await showRoll(prev, roll);
-    const banks = evs.filter((e) => e.t === "bank");
-    const answered = !roll && banks.length > 1;   // Expert banked right after you: show one bank, then the other
-    for (const [i, b] of banks.entries()) { if (answered && i) await wait(fast(1000)); showBank(b); }
+    const banks = evs.filter((e, i) => e.t === "bank" && i > at);
+    const answered = !roll && banks.length > 1;   // Expert had banked this pot too: show your bank, then the others
+    for (const [i, b] of banks.entries()) { if (answered && i === 1) await wait(fast(1000)); showBank(b); }
     if (banks.length) await wait(fast(answered ? 1000 : 420));
     const end = evs.find((e) => e.t === "end");
     if (end && end.bust) { msg(`7! Round ${end.round} is over.`, "bad"); await wait(fast(1100)); }
@@ -493,7 +497,7 @@ const RULES = [
   { id: "roll", title: "Rolling", short: "Rolling", html: `<p>The dice pass round the table: each roll is made by the next player still in the round. Every roll adds to the pot.</p>
     <table><tr><th></th><th>Rolls 1–3</th><th>Roll 4 on</th></tr><tr><td>A 7</td><td>+70</td><td>Round over: the pot is lost</td></tr><tr><td>Doubles</td><td>add the dice</td><td>double the pot</td></tr><tr><td>Anything else</td><td>add the dice</td><td>add the dice</td></tr></table>` },
   { id: "bank", title: "Banking", short: "Bank", html: `<p>Anyone still in may call <b>Bank</b> at any moment, even when it isn't their roll. The whole pot goes onto your score, and you sit out the rest of the round.</p><p>Several players can bank the same round; each gets the pot as it was when they banked. Players who never banked get nothing from a round that ends with a 7.</p><p class="tip">A round also ends when everyone has banked.</p>` },
-  { id: "app", title: "In this app", short: "App", html: `<p>Tap <b>BANK</b> to bank. With <b>Wait for me</b> (Settings), the computers' rolls wait for your Roll tap, so you never miss a moment to bank.</p><p>Computer levels: <b>Easy</b> banks at a set target. <b>Medium</b> is the neural network trained by self-play in Bank Pro AI, with the odd careless round. <b>Hard</b> plays whatever measured hardest to beat at your table size (a tuned rule set or the network) and plays the last round exactly. <b>Expert</b> is offered with one person and one computer: perfect play for 2 players. Against it, either of you may bank right after the other, on the same pot.</p><p>House rule in Settings: no banking before roll 3 (the old AI trainer's rule).</p>` },
+  { id: "app", title: "In this app", short: "App", html: `<p>Tap <b>BANK</b> to bank. With <b>Wait for me</b> (Settings), the computers' rolls wait for your Roll tap, so you never miss a moment to bank.</p><p>Computer levels: <b>Easy</b> banks at a set target. <b>Medium</b> is the neural network trained by self-play in Bank Pro AI, with the odd careless round. <b>Hard</b> plays whatever measured hardest to beat at your table size (a tuned rule set or the network) and plays the last round exactly. <b>Expert</b> is the strongest. It chooses right after each roll, before it can know whether you bank. You see its choice once you have tapped Bank or Roll.</p><p>House rule in Settings: no banking before roll 3 (the old AI trainer's rule).</p>` },
   { id: "videos", title: "Videos", short: "Videos", html: `<p>Short how-to-play videos (open in YouTube):</p><ul class="vids">
     <li><a href="https://www.youtube.com/watch?v=KuXX9qmcIro" target="_blank" rel="noopener">Dice Game Bank</a> <span class="muted">· GroupGrape, 1:38</span></li>
     <li><a href="https://www.youtube.com/watch?v=xHHGJfrKaVU" target="_blank" rel="noopener">How to play BANK</a> <span class="muted">· Misclick, 1:56</span></li></ul>
@@ -553,7 +557,7 @@ function toast(text) {
   clearTimeout(toastT); toastT = setTimeout(() => t.remove(), 2600);
 }
 const QS = {
-  levels: "Measured in thousands of computer games: Medium beats Easy, and Hard beats Medium (clearly with 2 to 4 players, narrowly with more). Expert, for one person and one computer: perfect play for 2 players. It can bank right after you. Your rating moves with each game.",
+  levels: "Measured in thousands of computer games: Medium beats Easy, and Hard beats Medium (clearly with 2 to 4 players, narrowly with more). Expert beats Hard. It chooses before it can know whether you bank. Your rating moves with each game.",
   early: "The rulebook lets anyone bank at any time. The old AI trainer blocked banking until 3 rolls were in. Takes effect next game.",
   dice: "Real dice: roll your own dice at the table and tap in what came up. The app keeps the pot and the scores. Undo takes back a mis-tap.",
   awake: "Stops the phone going dark while it sits on the table keeping score. Uses a little more battery.",

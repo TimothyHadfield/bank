@@ -1,8 +1,8 @@
 """The solved 2-player play on a coarse grid -> js/fair-duel.mjs, with the GRID checked against the worst rival, not the solver.
 
-  python tools/fair/duel-table.py DUEL.npz T js/fair-duel.mjs tests/fair-duel-cases.json [FLOOR=48]
+  python tools/fair/duel-table.py LEAN,RIDERS T js/fair-duel.mjs tests/fair-duel-cases.json [FLOOR=48]
 
-DUEL.npz comes from tools/lean-pick.py; T = the pot from which the opening rule may bank at level. The opening rounds are tuned
+Solves the leaning game itself (tools/lean-pick.py, a few seconds); T = the pot from which the opening rule may bank at level. The opening rounds are tuned
 again here on the grid itself, so that the printed worst case is that of the shipped play.
 """
 import importlib.util, json, os, sys
@@ -143,7 +143,7 @@ export function alone(left, lead, pot) {
 
 if __name__ == "__main__":
     src, T, js, cases = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4]; floor = float(sys.argv[5]) if len(sys.argv) > 5 else 48
-    z = np.load(src); t = sample(z["bank"].astype(float)); bank = full(t); g, mid, Vr = values(z["V"]); solo = alone(Vr)
+    lean, riders = map(float, src.split(",")); V, bk, so = lp.solve(lean, lp.sl.crowd(riders)); z = dict(V=V, bank=(bk * 255).round(), solo=so); t = sample(z["bank"].astype(float)); bank = full(t); g, mid, Vr = values(z["V"]); solo = alone(Vr)
     print(f"alone: same answer as the solver in {100 * (solo == z['solo']).mean():.2f}% of states; bank chance off by {np.abs(bank[:, 6:, :] - z['bank'][:, 6:, :] / 255).mean():.4f} on average", flush=True)
     tmp = js + ".tmp.npz"; np.savez(tmp, bank=bank, solo=solo); X = {}
     with ProcessPoolExecutor(int(os.environ.get("PROCS", 4))) as ex:
