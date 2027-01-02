@@ -1,6 +1,6 @@
 // Expert in online rooms, headless on the Firebase emulators (made-up players, nothing real). Run from ../_online:
 //   firebase emulators:exec --only firestore,auth --project th-board-games "node <bank>/tests/expert-online.mjs [shots dir]"
-// 1. One person and one computer: a whole 5-round game, the computer answers banks on the same pot, a reload in mid-round.
+// 1. One person and one computer: a whole 10-round game, the computer answers banks on the same pot, a reload in mid-round.
 // 2. Two people with Expert saved: no computer plays.  3. Three seats: the room is Hard, not Expert.
 import { join } from "node:path";
 import { mkdirSync } from "node:fs";
@@ -17,26 +17,28 @@ const table = (p) => p.waitForFunction(() => window.BankApp && BankApp.G && Bank
 const look = (p) => p.evaluate(() => { const G = BankApp.G, s = G.s; return { over: s.over, busy: BankApp.busy, round: s.round, rid: s.rid, roll: s.roll, pot: s.pot, sc: s.scores, levels: s.levels, kinds: s.kinds, b: s.banked, can: !!document.querySelector("[data-act=bank]:not(:disabled)"), my: !!document.querySelector("[data-act=roll]:not(:disabled)") }; });
 await warm();
 try {
-  const A = await player("Ann", { local: set({}) });
+  const A = await player("Ann", { local: set({ rounds: 10 }) });
   await create(A, "Ann"); await A.click("[data-act=ostart]"); await table(A);
   let s = await look(A);
   check(s.levels[1] === "exact" && s.kinds.join() === "human,computer", `1 and 1: the computer is Expert (${s.kinds} ${s.levels})`);
   if (shots) await A.screenshot({ path: join(shots, "online-start.png") });
-  let answered = 0, same = 0, reloaded = 0, seat = await A.evaluate(() => BankApp.G.here[0]), t0 = Date.now();
+  let answered = 0, same = 0, missed = 0, reloaded = 0, seat = await A.evaluate(() => BankApp.G.here[0]), t0 = Date.now();
   for (; Date.now() - t0 < 300000;) {
     s = await look(A); if (s.over) break;
     if (s.busy) { await A.waitForTimeout(60); continue; }
     if (!reloaded && s.round > 1 && s.roll >= 2) { await A.reload(); await table(A); const r = await look(A); reloaded = r.levels[1] === "exact" && r.round >= s.round ? 1 : -1; continue; }
-    if (s.can && !s.b[seat] && s.pot >= 40) {
-      await A.click("[data-act=bank]", { timeout: 1500 }).catch(() => {});
-      await A.waitForFunction((k) => { const s = BankApp.G.s; return s.over || s.round !== k.round || s.banked[0]; }, s);
+    // it answers mostly from in front: small banks let it take the lead, and then it answers the next ones
+    if (s.can && !s.b[seat] && s.pot >= 15) {
+      let why = "clicked"; await A.click("[data-act=bank]", { timeout: 1500 }).catch((e) => { why = String(e).slice(0, 900); });
+      if (why !== "clicked") { missed++; continue; } // the computer rolled under the press: press again
+      await A.waitForFunction((k) => { const s = BankApp.G.s; return s.over || s.round !== k.round || s.banked[0]; }, s, { timeout: 20000 }).catch(async () => { if (shots) await A.screenshot({ path: join(shots, "online-stuck.png") }); throw new Error(`stuck after Bank; before ${JSON.stringify(s)}; now ${JSON.stringify(await look(A))}; click: ${why}`); });
       const e = await A.evaluate(() => BankApp.G.s.ev.filter((x) => x.t === "bank"));
       if (e.length === 2 && e[0].seat === seat) { answered++; if (e[0].pot === e[1].pot) same++; if (answered === 1 && shots) { await A.waitForTimeout(1200); await A.screenshot({ path: join(shots, "online-answered.png") }); } }
     } else if (s.my) await A.click("[data-act=roll]", { timeout: 1500 }).catch(() => {});
     else await A.waitForTimeout(100);
   }
   check(s.over, `1 and 1: whole game played online (${s.sc})`);
-  check(answered > 0 && same === answered, `1 and 1: it answered ${answered} banks on the same pot`);
+  check(answered > 0 && same === answered, `1 and 1: it answered ${answered} banks on the same pot (${missed} presses missed)`);
   check(reloaded === 1, "1 and 1: the host reloads in mid-round, the computer is still Expert");
   const H = await player("Hal", { local: set({}) }), G = await player("Gus", { local: set({ level: "easy" }) });
   const code = await create(H, "Hal"); await ready(G, "Gus"); await G.fill("#ocode", code); await G.click("[data-act=join]");

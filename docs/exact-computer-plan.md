@@ -58,7 +58,7 @@ The list as the audit left it:
 5. **Make an answered bank visible** (js/app.mjs `present`, the bank loop): both banks are shown in the same instant and the second message overwrites the first, so "You banked" is never seen. Needs a pause between the two, and a help line saying this level may answer a bank on the same pot (wording is Tim's).
 6. A `LEVEL_NAMES` entry (the seat badge reads `LEVEL_NAMES[...][0]` and would crash without one), a button in the level row, a stats rating next to the other three, both files in the offline cache, and a higher `data-version`.
 7. **Play 1v1 games through the real buttons** at 393 px and laptop width: person banks first, computer banks first, Skip, reload mid-round, and both roll-pace settings (Wait for me, Automatic).
-8. **One online room** with one person and one computer.
+8. **One online room** with one person and one computer. Done 2027-01-02 on the emulators: `tests/expert-online.mjs` passed twice (it answered 5 and 4 banks, all on the same pot; a reload in mid-round kept Expert).
 
 ## Decided by Tim
 - 2027-01-01: "do whatever you recommend, I'm not super sure what's happening with the bank thing." The lead's recommendation: an optional top level called Expert, one person against one computer.
