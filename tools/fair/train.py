@@ -45,8 +45,9 @@ def main():
     pool = [copy.deepcopy(net)]
     if beat: pool = [Net()]; pool[0].load_state_dict(torch.load(beat))
     t0 = last = time.time(); it = games = 0; tab = torch.zeros(9, 10); cnt = torch.zeros(9, 10)
-    while (el := (time.time() - t0) / 60) < minutes:
-        f = el / minutes
+    updates = int(os.environ.get("UPDATES", 0))                                          # a budget that doesn't depend on the machine; MINUTES is then only a stop
+    while (el := (time.time() - t0) / 60) < minutes and not (updates and it >= updates):
+        f = it / updates if updates else el / minutes
         for g in opt.param_groups: g["lr"] = 1e-3 * (1 - f) + 3e-5
         ent = (0.01 * (1 - f) ** 2 + 0.0003) * float(os.environ.get("ENT", 1))
         old = pool[torch.randint(0, len(pool), ()).item()]; rec = []

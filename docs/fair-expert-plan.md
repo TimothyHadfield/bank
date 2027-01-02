@@ -1,6 +1,19 @@
 # Fair Expert: plan
 
-## NEXT IDEA (not started; the lead said not now): make it harder to beat at 3-8 players
+## ROUND AGAINST THE COUNTER (started 2027-01-02 on branch `expert-beaters`; the lead's go; hard cap 20 job-hours, at most 6 jobs at once)
+"Live" = network b, on main since build 26. "Counter" = a network trained from scratch only to beat a table full of one player (`train.py --beat`), 900 updates, what the old one got (`nets/counter-old.pt`, seed 201).
+
+**Way:** `tools/fair/league.py` trains on from b with a learning rival (and his earlier selves) in one seat of half or more of the tables, the rest the crowd and itself. Three runs (`.github/fair-run.json`): a = the rival starts as the old counter; b = he starts from scratch three times; c = more of those tables, twice from scratch.
+
+**Bars, committed before any of these runs:**
+1. **Progress.** Three FRESH counters (seeds 201, 202, 203) of the new player and three of the live one, same 900 updates, measured with `versus.py` (average of 5/10/15/20 rounds, games not used in training). At 3 players the new player's BEST counter must get less than the live player's WORST one, and their averages must lie at least 1.0 point apart. At 5 players the average must be lower too.
+2. **Nothing lost.** Against all Hard and against the mixed tables, 3-8 players, 5/10/15/20 rounds, 20,000 games a cell, seed 20270103, new and live in the same seat on the same dice: no cell where the whole 95% range of new minus live lies below -2 points, and for no table size an average of its 8 cells whose whole range lies below -1. Two players are untouched (solved table).
+3. **Reported, no bar:** 3 players, 5 rounds, the chaser (banks to take the lead): his share among two Experts, and the Expert's among two chasers, new and live.
+4. Same honesty tests (`npm test` with the new network): blind, sealed, no dice.
+- **Choosing between a, b, c** (uncounted): a short counter (seed 211, 450 updates) and 3,000 games a cell against Hard and mix, seed 7. Lowest counter share at 3 players among those without a loss by bar 2; then the player is frozen and the bars are read once.
+- If bar 1 or 2 is missed: stop and report, the live player stays.
+
+## THE IDEA BEHIND IT: make it harder to beat at 3-8 players
 A network trained only to beat a table of Experts gets 37.9% at 3 players (even 33.3), down to 14.4% at 8 (even 12.5). The auditor calls that acceptable.
 - **How:** put such Expert-beaters in the training tables, train again from network b, pick one network, train a new searcher against it, then a new counted run. Keep it only if the searcher gets clearly less than now AND no bar in the counted table gets worse.
 - **Cost, estimated from this job's measured times: about 17 job-hours** on GitHub: 4 training runs 11, choosing 0.7, a new searcher 1, the counted run 4. The first look (1 training run + a searcher) costs about 4 and can stop it there.

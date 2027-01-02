@@ -5,7 +5,7 @@
 import { fork } from "node:child_process";
 import { appendFileSync, writeFileSync } from "node:fs";
 import { cpus } from "node:os";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { decide, unit } from "../../js/bots.mjs";
 import "../../js/exact.mjs";
 
@@ -29,6 +29,10 @@ export const TYPES = {
   early: (s) => s.roll >= 4, late: (s) => s.roll >= 9,
   person: (s, i) => s.pot >= 80 * Math.exp(1.5 * unit(s.names[i], s.round, 11)),          // a new target every round, 80 to 360
 };
+if (process.env.FAIR_LIVE) {   // folder of another build: its Expert plays as "live"
+  const at = new URL("js/", pathToFileURL(process.env.FAIR_LIVE + "/")), other = await import(new URL("bots.mjs", at).href); await import(new URL("exact.mjs", at).href);
+  TYPES.live = (s, i) => other.decide({ ...s, levels: s.levels.map((l, j) => (j === i ? "exact" : l)) }, i);
+}
 const LEVEL = new Set(["easy", "medium", "hard", "exact"]);
 const MIXED = ["easy", "medium", "hard", "T100", "T200", "T300", "T500", "T10000", "copier", "chaser", "early", "late", "person"];
 
@@ -55,15 +59,16 @@ export function play(hero, rivals, rounds, seed, me) {
 }
 const rivalsFor = (type, n, seed) => Array.from({ length: n - 1 }, (_, i) => (type === "mix" ? MIXED[Math.floor(unit("mix", seed, i) * MIXED.length)] : type));
 
-export function cell({ n, rounds, type, games, seed }) {
+/** hero in the seat, and `against` in the same seat on the same dice (the fields called hard*). */
+export function cell({ n, rounds, type, games, seed, hero = "exact", against = "hard" }) {
   let e = 0, e2 = 0, h = 0, h2 = 0, d2 = 0, tie = 0, zero = 0;
   for (let g = 0; g < games; g++) {
     const sd = mixSeed(seed, n, rounds, g), riv = rivalsFor(type, n, sd), me = g % n;
-    const a = play("exact", riv, rounds, sd, me), b = type === "exact" ? a : play("hard", riv, rounds, sd, me);
+    const a = play(hero, riv, rounds, sd, me), b = type === "exact" && hero === "exact" ? a : play(against, riv, rounds, sd, me);
     e += a.share; e2 += a.share ** 2; h += b.share; h2 += b.share ** 2; d2 += (a.share - b.share) ** 2; tie += a.tie; zero += a.zero;
   }
   const se = (x, x2) => Math.sqrt(Math.max(x2 / games - (x / games) ** 2, 0) / games);
-  return { n, rounds, type, games, share: e / games, se: se(e, e2), hard: h / games, hardSe: se(h, h2), diff: (e - h) / games, diffSe: se(e - h, d2), tie: tie / games, zero: zero / games };
+  return { n, rounds, type, games, ...(hero !== "exact" && { hero }), ...(against !== "hard" && { against }), share: e / games, se: se(e, e2), hard: h / games, hardSe: se(h, h2), diff: (e - h) / games, diffSe: se(e - h, d2), tie: tie / games, zero: zero / games };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -71,7 +76,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   else {
     const arg = (k, d) => { const i = process.argv.indexOf("--" + k); return i < 0 ? d : process.argv[i + 1]; }, nums = (v) => v.split(",").map(Number);
     const types = arg("types", "exact,mix,easy,medium,hard,T50,T100,T150,T200,T300,T500,T1000,T10000,copier,follower,chaser,early,late,person").split(","), out = arg("out");
-    const todo = []; for (const n of nums(arg("n", "2,3,4,5,6,7,8"))) for (const rounds of nums(arg("rounds", "5,10,15,20"))) for (const type of types) todo.push({ n, rounds, type, games: +arg("games", "20000"), seed: +arg("seed", "1") });
+    const todo = []; for (const n of nums(arg("n", "2,3,4,5,6,7,8"))) for (const rounds of nums(arg("rounds", "5,10,15,20"))) for (const type of types) todo.push({ n, rounds, type, games: +arg("games", "20000"), seed: +arg("seed", "1"), hero: arg("hero", "exact"), against: arg("against", "hard") });
     const done = []; if (out) writeFileSync(out, "");
     await Promise.all(Array.from({ length: +arg("procs", cpus().length) }, () => new Promise((ok) => {
       const k = fork(fileURLToPath(import.meta.url)), next = () => { const c = todo.shift(); if (c) k.send(c); else { k.kill(); ok(); } };
@@ -83,7 +88,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       const v = c.filter((r) => r.type !== "exact"), m = v.reduce((t, r) => t + r.diff, 0) / v.length, se = Math.sqrt(v.reduce((t, r) => t + r.diffSe ** 2, 0)) / v.length;
       const low = v.filter((r) => r.share + 1.96 * r.se < 1 / n).map((r) => r.type);
       const worse = v.filter((r) => /^(T\d+|early|late)$/.test(r.type) && r.diff + 1.96 * r.diffSe < -0.02).map((r) => r.type);          // bar 8
-      console.log(`${n}p ${rounds}r even ${p(1 / n)}: over Hard ${p(m)} +-${p(1.96 * se)}; below even: ${low.join(" ") || "none"}; clearly worse than Hard: ${worse.join(" ") || "none"} | ` + c.map((r) => `${r.type} ${p(r.share)}(${p(r.hard)})`).join(" "));
+      console.log(`${n}p ${rounds}r even ${p(1 / n)}: over ${arg("against", "hard")} ${p(m)} +-${p(1.96 * se)}; below even: ${low.join(" ") || "none"}; clearly worse than Hard: ${worse.join(" ") || "none"} | ` + c.map((r) => `${r.type} ${p(r.share)}(${p(r.hard)})`).join(" "));
     }
   }
 }

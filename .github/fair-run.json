@@ -1,14 +1,11 @@
 {
-  "what": "THE COUNTED GAMES (docs/fair-expert-plan.md, bars 3 and 8; seed 20270102, 20,000 games a cell, read once) and the searcher of bar 4",
+  "what": "round 1 against the counter: three league trainings, and two more counters of the LIVE player for a fair comparison (bars in docs/fair-expert-plan.md)",
   "minutes": 170,
   "jobs": [
-    { "name": "count-8", "run": "node tools/fair/arena.mjs --n 8 --rounds 5,10,15,20 --games 20000 --seed 20270102 --out out/cells.jsonl" },
-    { "name": "count-7", "run": "node tools/fair/arena.mjs --n 7 --rounds 5,10,15,20 --games 20000 --seed 20270102 --out out/cells.jsonl" },
-    { "name": "count-6", "run": "node tools/fair/arena.mjs --n 6 --rounds 5,10,15,20 --games 20000 --seed 20270102 --out out/cells.jsonl" },
-    { "name": "count-5", "run": "node tools/fair/arena.mjs --n 5 --rounds 5,10,15,20 --games 20000 --seed 20270102 --out out/cells.jsonl" },
-    { "name": "count-4", "run": "node tools/fair/arena.mjs --n 4 --rounds 5,10,15,20 --games 20000 --seed 20270102 --out out/cells.jsonl" },
-    { "name": "searcher", "py": "numpy torch --extra-index-url https://download.pytorch.org/whl/cpu", "run": "LOG=300 python tools/fair/train.py out 60 201 --beat tools/fair/nets/b.pt" },
-    { "name": "count-3", "run": "node tools/fair/arena.mjs --n 3 --rounds 5,10,15,20 --games 20000 --seed 20270102 --out out/cells.jsonl" },
-    { "name": "count-2", "run": "node tools/fair/arena.mjs --n 2 --rounds 5,10,15,20 --games 20000 --seed 20270102 --out out/cells.jsonl" }
+    { "name": "league-a", "py": "numpy torch --extra-index-url https://download.pytorch.org/whl/cpu", "run": "LOG=300 python tools/fair/league.py out 150 301 tools/fair/nets/b.pt --share 0.5 --rival tools/fair/nets/counter-old.pt --past tools/fair/nets/counter-old.pt" },
+    { "name": "league-b", "py": "numpy torch --extra-index-url https://download.pytorch.org/whl/cpu", "run": "LOG=300 python tools/fair/league.py out 150 302 tools/fair/nets/b.pt --share 0.5 --resets 2 --past tools/fair/nets/counter-old.pt" },
+    { "name": "league-c", "py": "numpy torch --extra-index-url https://download.pytorch.org/whl/cpu", "run": "LOG=300 python tools/fair/league.py out 150 303 tools/fair/nets/b.pt --share 0.7 --resets 1 --past tools/fair/nets/counter-old.pt" },
+    { "name": "live-counter-202", "py": "numpy torch --extra-index-url https://download.pytorch.org/whl/cpu", "run": "UPDATES=900 LOG=600 python tools/fair/train.py out 100 202 --beat tools/fair/nets/b.pt" },
+    { "name": "live-counter-203", "py": "numpy torch --extra-index-url https://download.pytorch.org/whl/cpu", "run": "UPDATES=900 LOG=600 python tools/fair/train.py out 100 203 --beat tools/fair/nets/b.pt" }
   ]
 }

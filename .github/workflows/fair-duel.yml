@@ -3,7 +3,7 @@ name: fair-duel
 # because a manual start only works for workflows that are already on main.
 on:
   push:
-    branches: [fair-expert]
+    branches: [expert-beaters]
     paths: [.github/fair-run.json]
 permissions:
   contents: read
