@@ -129,6 +129,7 @@ export function apply(state, seat, action, rng = Math.random) {
   const s = state; // the caller passes a copy
   if (s.over) throw new Error("The game is over.");
   if (!action || typeof action !== "object") throw new Error("No move.");
+  if (action.t === "stay" && seat !== s.roller) return s;   // a stand-in that lets this pot go by: nothing happens on the table
   s.ev = [];
   if (action.t === "roll") {
     if (seat !== s.roller) throw new Error("It's not your roll.");
@@ -166,16 +167,20 @@ export function winners(s) {
   return s.scores.map((v, i) => (v === top ? i : -1)).filter((i) => i >= 0);
 }
 
-/** Bot hook for the online kit: only ever asked when a computer holds the dice. */
+/** Bot hook for the online kit: asked when a computer holds the dice, and for a seat a person left whoever holds them
+ *  (s.kinds still says "human" there, so toAct lists it like any person who may bank). */
 export function bot(ctx, seat, rng = Math.random) {
-  const s = ctx.state || ctx.pub;
+  const s = ctx.state || ctx.pub, on = { t: s.kinds[seat] === "computer" || seat === s.roller ? "roll" : "stay" };   // only the roller can roll
   if (sealed(s) || s.levels[seat] === "exact") {   // computers chose at the roll already; one that stands in for a person who left chooses blind too
-    if (s.kinds[seat] === "computer" || !canBankNow(s) || s.banked[seat]) return { t: "roll" };
-    return decide(beforeBanks(s), seat, rng) ? { t: "bank", rid: s.rid } : { t: "roll" };
+    if (s.kinds[seat] === "computer" || !canBankNow(s) || s.banked[seat]) return on;
+    return decide(beforeBanks(s), seat, rng) ? { t: "bank", rid: s.rid } : on;
   }
   if (canBankNow(s) && !s.banked[seat] && decide(s, seat, rng)) return { t: "bank", rid: s.rid };
-  return { t: "roll" };
+  return on;
 }
+
+/** A stand-in with nothing to do waits for the people: no move, so no write (decide gives one answer per pot, so this agrees with bot). */
+const skipBot = (s, seat) => bot({ state: s }, seat).t === "stay";
 
 export const game = {
   id: "bank",
@@ -187,7 +192,7 @@ export const game = {
     return open;
   },
   privateView: () => null,
-  bot,
+  bot, skipBot,
   isOver: (s) => !!s.over,
 };
 

@@ -1,6 +1,12 @@
 # Fair Expert: plan
 
-## START HERE (2027-01-02): built and counted, READY FOR THE AUDITOR, not on main
+## NEXT IDEA (not started; the lead said not now): make it harder to beat at 3-8 players
+A network trained only to beat a table of Experts gets 37.9% at 3 players (even 33.3), down to 14.4% at 8 (even 12.5). The auditor calls that acceptable.
+- **How:** put such Expert-beaters in the training tables, train again from network b, pick one network, train a new searcher against it, then a new counted run. Keep it only if the searcher gets clearly less than now AND no bar in the counted table gets worse.
+- **Cost, estimated from this job's measured times: about 17 job-hours** on GitHub: 4 training runs 11, choosing 0.7, a new searcher 1, the counted run 4. The first look (1 training run + a searcher) costs about 4 and can stop it there.
+- **Risk:** the new network may give back points against the simple players, and a new searcher may find another way in.
+
+## START HERE (2027-01-02): LIVE since build 26 (main 436b730), the auditor said GO without changes
 **Counted result: all sizes 2-8 pass at all lengths** (run 53301843377, player frozen at 30225bf, 20,000 games a cell, 532 cells, seed 20270102, read once; raw cells in `docs/counted/`, read with `node tools/fair/read-count.mjs docs/counted/*.jsonl`). One bar was missed only where the lead had allowed it beforehand: 2 players, 5 rounds, always-10,000: 79.0% against Hard's 96.9%. Share = wins plus split ties.
 
 | Players (even) | Average over 18 rival types, 5/10/15/20 rounds | Hard, same seat and dice | Against Hard in all other seats, 20 rounds | Weakest cell |
@@ -16,10 +22,9 @@
 **It can be beaten (bar 4).** One network trained 60 minutes only to beat a table full of Experts gets about 37.9% at 3 players (even 33.3), 27.7 at 4 (25.0), 23.0 at 5 (20.0), 19.5 at 6 (16.7), 16.7 at 7 (14.3), 14.4 at 8 (12.5): the last training window, all lengths mixed, in the training tables and not the arena. At 2 players the perfect rival holds it to 44.3/44.1/45.0/45.8 at 5/10/15/20 rounds (calculated).
 **Second opinion (bar 7), own dice and loop, `tools/check/outside-sim.mjs`, 20 rounds, 4,000 games:** against Hard 74.8%, always-200 73.6%, always-10,000 92.8% with 0.3% of games 0-0 (the old Expert: 88.5%).
 **Checks on the finished page:** unit tests, brute force, Easy/Medium/Hard unchanged, expert-ui, fit-ui, endview-ui, pwa-check 18/18, online on the emulators. Not checked: a real room on live Firestore, a real phone, challenge-ui.
-About 24 of 30 job-hours used. The rating in js/app.mjs is 1445. **Next:** the audit, then the lead merges. Everything below is how it got here; the numbered next steps are done.
+About 24 of 30 job-hours used. The rating in js/app.mjs is 1445. Everything below is how it got here; the numbered next steps are done.
 
-**Where it stands:** branch `fair-expert`, worktree `C:/Users/timha/AppData/Local/Temp/claude/wt/bank-fair`. The seal is built (`js/engine.mjs`, `answerBank` is gone), the new player is `js/exact.mjs` + `js/fair-duel.mjs` (2 players, solved) + `js/fair-net.mjs` (3-8 players, network). Nothing is on main.
-
+**Where it stands:** merged to main. The seal is built (`js/engine.mjs`, `answerBank` is gone), the new player is `js/exact.mjs` + `js/fair-duel.mjs` (2 players, solved) + `js/fair-net.mjs` (3-8 players, network).
 **How runs start:** `.github/workflows/fair-duel.yml` runs the job list in `.github/fair-run.json` whenever that file is pushed on this branch (a manual start needs the workflow on main). Results: `gh run download <id>`.
 
 **Run so far (choosing runs, no counted game):** 53277728693 and 53279861833 (2-player lean, trainer trial), 53280746911 (opening rule per length = `open-*`; training = `train-a` to `train-d`, 165 min each, started 09:45 UTC), 53282113845 (2-player table), 53283435311 (lower floors). About 14 of 30 job-hours once training ends.

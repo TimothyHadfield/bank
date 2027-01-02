@@ -1,5 +1,8 @@
-// Challenge games + game log, headless: node tests/challenge-ui.mjs <url> [shotDir]
-import { check } from '../../_profile/tools/challenge-check.mjs';
+// Challenge games + game log, headless: node tests/challenge-ui.mjs <url> [shotDir] [level, default easy; exact = Expert]
+// KIT = the folder of the _profile kit when it isn't next to this repo (a worktree)
+import { pathToFileURL } from 'node:url';
+const { check } = await import(process.env.KIT ? pathToFileURL(process.env.KIT + '/tools/challenge-check.mjs').href : '../../_profile/tools/challenge-check.mjs');
+const level = process.argv[4] || 'easy';
 const noThanks = async (p) => { const no = p.getByText('No thanks', { exact: true }); if (await no.isVisible().catch(() => false)) await no.click(); };
 // one tap on screen: bank at 60 or more, else roll (or skip to the round's end)
 const tap = (p) => p.evaluate(() => {
@@ -9,9 +12,10 @@ const tap = (p) => p.evaluate(() => {
 });
 await check({
   game: 'bank', url: process.argv[2], out: process.argv[3],
-  init: () => { try { if (!localStorage.getItem('bank:settings')) localStorage.setItem('bank:settings', JSON.stringify({ rounds: 5, speed: 'fast', computers: 3, level: 'easy' })); } catch (e) {} },
+  init: { content: `try { if (!localStorage.getItem('bank:settings')) localStorage.setItem('bank:settings', JSON.stringify({ rounds: 5, speed: 'fast', computers: 3, level: '${level}' })); } catch (e) {}` },
   ready: async (p) => { await p.waitForTimeout(400); await noThanks(p); },
-  start: async (p) => { await p.waitForTimeout(300); await noThanks(p); await p.click('[data-act="start"]'); await p.waitForTimeout(300); },
+  start: async (p) => { await p.waitForTimeout(300); await noThanks(p); await p.click('[data-act="start"]'); await p.waitForTimeout(300);
+    const on = await p.evaluate(() => BankApp.G.s.levels.slice(1).join()); if (on !== [level, level, level].join()) throw new Error('the computers play ' + on); },
   move: async (p) => { for (let i = 0; i < 12; i++) { await tap(p); await p.waitForTimeout(120); } },
   resume: async () => {},
   leave: async (p) => { await p.click('#tabs [data-tab="settings"]'); await p.click('#v-settings [data-act="quit"]'); },
