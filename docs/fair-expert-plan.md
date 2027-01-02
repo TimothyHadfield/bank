@@ -12,7 +12,8 @@
 
 **Checked on this branch (2027-01-02, with the trial network):** `npm test` 28 pass; `tests/same-as-ref.mjs origin/main 20` all the same; `tests/expert-ui.mjs` all pass at phone and laptop size; `tests/expert-online.mjs` all pass on the emulators.
 
-**Rivals who wait for 10,000, 3-8 players:** runs `train-a` to `train-d` already meet fixed pots of 50 to 10,000. `train-e` (seed 105, 130 min, same workflow, started 10:45 UTC) meets far more of those who wait for 1,000 to 10,000. It joins the choice in step 1 as `e.pt`; a net that is clearly worse than Hard against a simple fixed player (bar 8) is passed over.
+**Rivals who wait for 10,000, 3-8 players:** runs `train-a` to `train-d` already meet fixed pots of 50 to 10,000. `train-e` (seed 105, 130 min, same workflow, started 10:45 UTC) meets far more of those who wait for 1,000 to 10,000. It joins the choice in step 1 as `e.pt`; a net that is clearly worse than Hard against a simple fixed player (bar 8) is passed over. Uncounted look with the trial network (500 games a cell, seed 7, against all-10,000 tables, Expert / Hard): 3 players 92.7/93.2 (5 rounds), 92.4/89.8 (20); 5 players 97.6/60.6, 90.4/88.0; 8 players 98.2/78.3, 88.2/87.8. So the weak spot is the 2-player game: there, 300 games over 5 rounds gave 61 against Hard's 97.
+Runs to wait for: 53280746911 (a-d, about 12:40 UTC) and 53285840436 (e, about 13:00 UTC).
 
 **js/fair-net.mjs is still the 6-minute TRIAL network.** Next steps, in order:
 1. When 53280746911 is done, put the four `net.pt` in `tools/fair/nets/a.pt` to `d.pt`, commit, and let one job each run `export.py` on its net and then `arena.mjs --n 3,4,5,6,7,8 --rounds 5,20 --games 1500 --seed 7`. Choose the net with the highest average of "over Hard", among those with the fewest cells below even. Note the minutes a cell takes: the counted run must fit in the 30 hours.
@@ -72,7 +73,7 @@ Fair 2-player play from level, share at 5 / 10 rounds. "Lean" = how far the play
 | C. Net trained by self-play against a population | fits 3-8 players | no proof, only measurement |
 
 ## Chosen way
-**2 players: B.** Take the biggest lean whose worst-rival share from level stays at 48% or more at every length (48% is my reading of "about half"). For the never-banker, try in this order: a bigger lean with more riders; then reading the rival from EARLIER pots only (a rival who has let several big pots ride gets a table with more riders), with the floor measured again. Ship bank chances on a coarse grid of margin, pot and rounds left; work out "alone in the round" live from the value table; check the shipped grid, not only the solver, against the worst rival.
+**2 players: B.** Take the biggest lean whose worst-rival share from level stays at 48% or more at every length (48% was a builder's reading of "about half"; 47% since the lead's choice, see bar 2). For the never-banker, try in this order: a bigger lean with more riders; then reading the rival from EARLIER pots only (a rival who has let several big pots ride gets a table with more riders), with the floor measured again. Ship bank chances on a coarse grid of margin, pot and rounds left; work out "alone in the round" live from the value table; check the shipped grid, not only the solver, against the worst rival.
 
 **3-8 players: C.** One small net for bank/stay, softmax choice so copies of it don't move together. Inputs: pot, rounds left, my margins, rivals sorted by score within "still in" and "banked". Trained on win share against itself, older copies, Hard, Medium, Easy, fixed pots 100 to 10,000, copiers, early and late bankers, in mixed and uniform tables. torch is on the laptop but training goes to Actions.
 
