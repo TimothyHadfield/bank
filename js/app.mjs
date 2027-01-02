@@ -1,7 +1,7 @@
 // Bank — the page: setup, the table, scores, settings, local play driver, online rooms, coach, profile.
 import { setup, apply, toAct, canBankNow, winners, game, DEFAULT_OPTIONS, ROUND_CHOICES, normOptions } from "./engine.mjs";
 import "./exact.mjs";   // the Expert level ("exact"): loaded with the page, so it is there before any start, join or resume
-import { findPlayers } from "./online.js?v=e980ca45";
+import { findPlayers } from "./online.js?v=8cf0e991";
 
 const FX = window.FX, TABLE = window.TABLE, COACH = window.COACH, Profile = window.Profile;
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -603,7 +603,7 @@ function onlineSetupHTML() {
 function wireOnlineSetup() { /* handled by the delegated click handler */ }
 async function getOnline() {
   if (online) return online;
-  const mod = await import("./online.js?v=e980ca45");
+  const mod = await import("./online.js?v=8cf0e991");
   online = mod.createOnline({ game, gameId: "bank", botDelayMs: 1500 });
   const o = online;   // a room we already left still says "closed" a moment later: not for the game on screen now
   o.on("change", (sn) => { if (online === o) onSnap(sn); });
