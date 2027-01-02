@@ -29,10 +29,20 @@ test("the worst-case solver agrees with brute force over the real engine on a sm
 const shipped = (rounds) => (left, rivalBanked, D, roll, pot) => decide({ n: 2, round: rounds - left, roll, pot, opts: { rounds }, scores: [5000 + D, 5000], banked: [false, rivalBanked], levels: ["exact", ""] }, 0);
 
 test("the shipped player holds at least half from level and everything from ahead, against the worst rival", () => {
-  const rounds = 20, M = 60, V = solveWorst({ rounds, M, PM: 200, reply: true, policy: shipped(rounds) });
+  // M = 140: the biggest pot after 2 rolls, where it always rolls on, so those pots must be inside the table
+  const rounds = 20, M = 140, V = solveWorst({ rounds, M, PM: 200, reply: true, policy: shipped(rounds) });
   for (let k = 1; k <= rounds; k++) {
     assert.ok(V[k][M] >= 0.5 - 1e-9, `${k} rounds, level: ${V[k][M]}`);
-    for (let D = 1; D <= M; D++) assert.ok(V[k][M + D] >= 1 - 1e-9, `${k} rounds, ${D} ahead: ${V[k][M + D]}`);
+    for (let D = 1; D <= 60; D++) assert.ok(V[k][M + D] >= 1 - 1e-9, `${k} rounds, ${D} ahead: ${V[k][M + D]}`);
+  }
+});
+
+test("the winning rule holds at any pot: never first from level or ahead, copies a bank when ahead, never settles for level", () => {
+  // the solve above only reaches pots of a few hundred; these three answers are all the proof needs, so check them far past that
+  for (let pot = 1; pot < 3e5; pot = pot < 3000 ? pot + 1 : Math.ceil(pot * 1.01)) for (const lead of [0, 1, 7, 60, 900]) for (const left of [0, 1, 19]) {
+    const say = (banked) => shipped(20)(left, banked, lead - (banked ? pot : 0), 4 + (pot % 9), pot);
+    assert.equal(say(false), false, `pot ${pot}, ${lead} ahead: waits`);
+    assert.equal(say(true), lead > 0, `pot ${pot}, ${lead} ahead, after the rival's bank`);
   }
 });
 

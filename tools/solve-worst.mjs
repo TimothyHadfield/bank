@@ -47,8 +47,9 @@ function solveRound(Vn, { M, PM, reply, early = true, faces, maxRolls = 0, bound
     //   computer alone: it can bank now. Rival alone: the rival can bank now.
     //   both in: the rival can wait and copy any bank (D stays), so never better than Vn[D]; the computer can wait and copy
     //   too (reply), or wait and roll exactly once more after a rival's bank (no reply: 5/6 of Vn[D]).
-    const beyond = (T, i, q) => (policy && T === src.A ? aloneFar(i - M, r, q)
-      : policy && T === src.B ? (says(false, i - M, r, q) ? 0 : Math.min(Vn[i], aloneFar(i - M - q, r, q))) : T === src.A ? (hi ? 1 : vn(i - M + q)) : T === src.R ? (hi ? vn(i - M - q) : 0) : hi || reply ? Vn[i] : (5 / 6) * Vn[i]);
+    const r2 = loop ? r : r + 1;                     // the roll number those pots are reached at
+    const beyond = (T, i, q) => (policy && T === src.A ? aloneFar(i - M, r2, q)
+      : policy && T === src.B ? (says(false, i - M, r2, q) ? 0 : Math.min(Vn[i], aloneFar(i - M - q, r2, q))) : T === src.A ? (hi ? 1 : vn(i - M + q)) : T === src.R ? (hi ? vn(i - M - q) : 0) : hi || reply ? Vn[i] : (5 / 6) * Vn[i]);
     const roll = (T, i, P, v0) => {                  // expected value of rolling on, D fixed
       let v = o.bust * v0;
       const at = (q) => (q > src.top ? beyond(T, i, q) : T[i * src.S + q]);

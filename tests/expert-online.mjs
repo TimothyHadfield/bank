@@ -12,7 +12,7 @@ let bad = 0;
 const check = (ok, t) => { console.log((ok ? "PASS " : "FAIL ") + t); if (!ok) bad++; };
 const set = (o) => ({ "bank:settings": JSON.stringify(Object.assign({ mode: "online", rounds: 5, speed: "fast", computers: 1, level: "exact" }, o)) });
 const ready = async (p, name) => { await p.goto(url); await p.waitForSelector("#oname"); await p.evaluate(() => { COACH.closeOffer(); document.querySelectorAll(".coach-offer").forEach((e) => e.remove()); }); await p.fill("#oname", name); };
-const create = async (p, name) => { await ready(p, name); await p.click("[data-act=create]"); await p.waitForSelector(".code-big"); return (await p.textContent(".code-big")).trim(); };
+const create = async (p, name) => { await ready(p, name); await p.click("[data-act=create]"); await p.waitForSelector(".code-big").catch(async () => { throw new Error("no room; said: " + JSON.stringify(await p.evaluate(() => __said))); }); return (await p.textContent(".code-big")).trim(); };
 const table = (p) => p.waitForFunction(() => window.BankApp && BankApp.G && BankApp.G.mode === "online" && document.querySelector("#seats"));
 const look = (p) => p.evaluate(() => { const G = BankApp.G, s = G.s; return { over: s.over, busy: BankApp.busy, round: s.round, rid: s.rid, roll: s.roll, pot: s.pot, sc: s.scores, levels: s.levels, kinds: s.kinds, b: s.banked, can: !!document.querySelector("[data-act=bank]:not(:disabled)"), my: !!document.querySelector("[data-act=roll]:not(:disabled)") }; });
 await warm();

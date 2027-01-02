@@ -64,6 +64,7 @@ A real Bank dice game that beats the paid iOS app ("Bank – A Dice Game", Micah
 - 2026-11-27 fit pass (css v6 / build 11): the felt is a size container and its dice/pot shrink with its height (`@container` 215 / 175 px); felt min-height 150 on phones; per-person bank buttons use `minmax(0,1fr)` columns; sideways with several people here Roll sits beside the bank buttons; at <= 420 px with 4 seats a row the name dot hides (top border shows the colour), at <= 360 px the seat row runs 7 px wider; "?"/Undo get an invisible 36 px+ tap area; laptop side sheet widens (`:has(table.wide)`) so 8 columns show.
 
 ## NOT verified
+- **Expert, still to run before merging (laptop reserved 2027-01-02):** `tests/expert-online.mjs` (three tries stopped at "Online play couldn't load": gstatic.com's firebase-firestore.js took over 100 s and failed on the laptop, so no room was ever made), `tools/pwa-check.mjs`, `fit-ui`, `endview-ui`, `challenge-ui`, and `npm test` once more.
 - Fit pass: container queries + `:has` need iOS 16+ (older iOS falls back to the fixed sizes); only headless WebKit/Chromium checked.
 - A real iPhone (only WebKit at iPhone size), sound on a device, home-screen install on a device.
 - Online rooms on two real iPhones (two headless WebKit phones on real Firestore only, 2026-10-27).

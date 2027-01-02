@@ -1,5 +1,5 @@
 // The Expert level through the real buttons, headless: phone (WebKit 393x659) and laptop (Chromium 1280x800).
-//   node tests/expert-ui.mjs [url] [--shots dir]      (no url: serves this folder itself)
+//   node tests/expert-ui.mjs [url] [--shots dir] [--only phone|laptop] [--no-games]      (no url: serves this folder itself)
 // Offered only with one person and one computer; a saved Expert level goes to Hard openly; whole 1v1 games with both
 // roll-pace settings (you bank first, it banks first, Skip, a reload in mid-round); an answered bank shows both messages.
 import { createRequire } from "node:module";
@@ -31,7 +31,7 @@ const levels = (p) => p.$$eval("[data-level]", (e) => e.map((x) => x.textContent
 const fits = (p) => p.evaluate(() => { const d = document.scrollingElement; return d.scrollWidth <= innerWidth && d.scrollHeight <= innerHeight + 1; });
 const saved = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("bank:settings") || "{}").level);
 
-for (const [label, engine, vp] of [["phone", "webkit", { width: 393, height: 659 }], ["laptop", "chromium", { width: 1280, height: 800 }]]) {
+for (const [label, engine, vp] of [["phone", "webkit", { width: 393, height: 659 }], ["laptop", "chromium", { width: 1280, height: 800 }]].filter(([l]) => !args.includes("--only") || args.includes(l))) {
   const browser = await pw[engine].launch();
   const open = async (settings) => {
     const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 2, hasTouch: vp.width < 900 });
@@ -80,7 +80,7 @@ for (const [label, engine, vp] of [["phone", "webkit", { width: 393, height: 659
   check(await p.evaluate(() => BankApp.G.level + BankApp.G.s.levels.slice(1)) === "hardhard,hard,hard", `${label}: and plays Hard under Hard's name`); await p.context().close();
 
   // ---- whole games
-  for (const pace of ["wait", "auto"]) {
+  for (const pace of args.includes("--no-games") ? [] : ["wait", "auto"]) {
     p = await open({ computers: 1, level: "exact", speed: "fast", rounds: 10, pace });
     await p.click("[data-act=start]"); await p.waitForSelector("#seats");
     check(await p.textContent(".seat .lv") === "Ex", `${label} ${pace}: seat badge Ex`);
@@ -120,7 +120,8 @@ for (const [label, engine, vp] of [["phone", "webkit", { width: 393, height: 659
     console.log(`     ${label} ${pace}: ${JSON.stringify(seen)} final ${end.sc}`);
     check(end.over, `${label} ${pace}: a whole 10-round game played`);
     check(seen.reload === 1, `${label} ${pace}: reload in mid-round brings the same table back as Expert`);
-    check(seen.answered > 0 && seen.both === seen.answered && seen.apart > 700 && seen.second > 700, `${label} ${pace}: ${seen.both}/${seen.answered} answered banks showed both messages, at least ${Math.round(seen.apart)} / ${Math.round(seen.second)} ms each`);
+    // a game can pass without one (it may never lead when you bank); the fixed position further down always has one
+    check(seen.both === seen.answered && seen.apart > 700 && seen.second > 700, `${label} ${pace}: ${seen.both}/${seen.answered} answered banks showed both messages` + (seen.answered ? `, at least ${Math.round(seen.apart)} / ${Math.round(seen.second)} ms each` : ""));
     check(!seen.lostLead, `${label} ${pace}: it never lost a lead`);
     await p.waitForSelector(".sheet-back [data-act=again]", { timeout: 15000 }); await p.waitForTimeout(300); await shot(p, `${pace}-result`);
     const rec = await p.evaluate(() => { const g = JSON.parse(localStorage["gamelog:bank"] || "{}").g || []; return g.length ? g[g.length - 1] : null; });
@@ -137,19 +138,30 @@ for (const [label, engine, vp] of [["phone", "webkit", { width: 393, height: 659
   p = await open({ computers: 1, level: "exact", speed: "fast", rounds: 10, pace: "wait" });
   await p.click("[data-act=start]"); await p.waitForSelector("#seats"); await p.waitForFunction(() => !BankApp.busy);
   const put = (o) => p.evaluate((o) => { Object.assign(BankApp.G.s, o); document.querySelector("#tabs [data-tab=play]").click(); }, o);
-  await put({ round: 9, roll: 6, rid: 50, pot: 400, scores: [300, 0], banked: [false, false], roller: 0, dice: [1, 2] });
-  const go = await p.evaluate(() => { const r = Math.random; Math.random = () => 0.2; BankApp.localAct(0, { t: "roll" }, () => 0.2); Math.random = r; return BankApp.G.s.ev.map((e) => e.t + (e.seat ?? "")).join(" "); });
+  await put({ round: 9, roll: 6, rid: 50, pot: 80, scores: [60, 0], banked: [false, false], roller: 0, dice: [1, 2] });
+  const go = await p.evaluate(() => { const q = [0.05, 0.2]; BankApp.localAct(0, { t: "roll" }, () => q.shift()); return BankApp.G.s.ev.map((e) => e.t + (e.seat ?? "")).join(" "); });   // 1 + 2: the pot is 83
   await p.waitForFunction(() => !BankApp.busy);
   check(/bank1/.test(go) && await p.isVisible("[data-act=bank]:not(:disabled)"), `${label}: behind, it banks first after a roll (${go}) and you can still bank`);
   await shot(p, "6-it-first");
   await p.click("[data-act=bank]"); await p.waitForFunction(() => !BankApp.busy);
   check(await p.evaluate(() => BankApp.G.s.round) === 10, `${label}: you bank right after it, the round ends`);
+  await put({ round: 4, roll: 6, rid: 55, pot: 50, scores: [0, 100], gains: [0, 0], banked: [false, false], roller: 0, dice: [1, 2], hist: [] });
+  const from = await p.evaluate(() => { const n = __msgs.length; document.querySelector("[data-act=bank]").click(); return n; });
+  await p.waitForTimeout(100); await p.waitForFunction(() => !BankApp.busy);
+  const say = (await p.evaluate((k) => __msgs.slice(k), from)), gap = say.length > 2 ? Math.min(say[1][1] - say[0][1], say[2][1] - say[1][1]) : 0;
+  check(say.slice(0, 3).map((x) => x[0]).join(" ") === "You banked 50! Ava banked 50! Everyone banked. Round 4 is over." && gap > 700, `${label}: ahead it banks right after you, both messages readable (${Math.round(gap)} ms: ${say.map((x) => x[0]).join(" / ")})`);
   await put({ round: 5, roll: 6, rid: 60, pot: 40, scores: [500, 100], gains: [0, 0], banked: [false, false], roller: 0, dice: [1, 2], hist: [] });
-  await p.click("[data-act=bank]"); await p.waitForFunction(() => !BankApp.busy);
-  check(await p.isVisible("[data-act=skip]:not(:disabled)"), `${label}: far behind it doesn't answer: Skip is offered`);
-  await shot(p, "7-skip");
-  await p.click("[data-act=skip]"); await p.waitForTimeout(200);
-  check(await p.evaluate(() => BankApp.G.s.round) === 6, `${label}: Skip plays it out to the next round`);
+  // its rolls go on by themselves every moment now, so Skip is pressed in the page as soon as it can be
+  const sk = await p.evaluate(async () => {
+    const end = () => BankApp.G.s.round, r = Math.random; Math.random = () => 0.05;      // double ones: nobody rolls a 7 before Skip
+    document.querySelector("[data-act=bank]").click(); const both = BankApp.G.s.banked.join();
+    for (let i = 0; i < 400 && !document.querySelector("[data-act=skip]:not(:disabled)"); i++) await new Promise((k) => setTimeout(k, 10));
+    Math.random = r; const b = document.querySelector("[data-act=skip]:not(:disabled)"), before = end(); if (b) b.click();
+    return { both, was: before, now: end(), msg: document.querySelector("#msg").textContent };
+  });
+  await shot(p, "7-after-skip");
+  check(sk.both === "true,false" && sk.was === 5 && sk.now === 6, `${label}: far behind it doesn't answer; Skip plays the round out (${JSON.stringify(sk)})`);
+  await p.waitForFunction(() => !BankApp.busy);
   await put({ over: false, round: 10, roll: 6, rid: 90, pot: 50, scores: [0, 100], gains: [0, 0], banked: [false, false], roller: 0 });
   await p.click("[data-act=bank]"); await p.waitForSelector(".sheet-back [data-act=again]", { timeout: 15000 });
   await p.click("[data-act=again]"); await p.waitForSelector("#seats");
