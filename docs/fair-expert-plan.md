@@ -1,6 +1,23 @@
 # Fair Expert: plan
 
-## START HERE (2027-01-02, second session)
+## START HERE (2027-01-02): built and counted, READY FOR THE AUDITOR, not on main
+**Counted result: all sizes 2-8 pass at all lengths** (run 53301843377, player frozen at 30225bf, 20,000 games a cell, 532 cells, seed 20270102, read once; raw cells in `docs/counted/`, read with `node tools/fair/read-count.mjs docs/counted/*.jsonl`). One bar was missed only where the lead had allowed it beforehand: 2 players, 5 rounds, always-10,000: 79.0% against Hard's 96.9%. Share = wins plus split ties.
+
+| Players (even) | Average over 18 rival types, 5/10/15/20 rounds | Hard, same seat and dice | Against Hard in all other seats, 20 rounds | Weakest cell |
+|---|---|---|---|---|
+| 2 (50.0) | 69.5 / 74.3 / 75.4 / 76.1 | 54.4 / 56.4 / 57.2 / 58.0 | 74.9 | follower 49.9, 5 rounds |
+| 3 (33.3) | 66.4 / 69.7 / 71.2 / 72.5 | 52.0 / 55.5 / 57.1 / 58.6 | 46.0 | Hard 41.2, 10 rounds |
+| 4 (25.0) | 63.8 / 68.5 / 70.5 / 72.4 | 49.4 / 56.3 / 57.2 / 58.5 | 37.1 | Hard 32.1, 10 rounds |
+| 5 (20.0) | 63.2 / 68.6 / 71.1 / 72.7 | 45.9 / 52.3 / 53.5 / 54.9 | 38.5 | Hard 32.6, 5 rounds |
+| 6 (16.7) | 61.7 / 67.5 / 70.1 / 72.1 | 45.1 / 51.0 / 51.2 / 52.0 | 33.7 | Hard 26.4, 5 rounds |
+| 7 (14.3) | 61.8 / 67.1 / 70.1 / 71.9 | 44.5 / 50.2 / 51.1 / 51.6 | 32.8 | Hard 27.0, 5 rounds |
+| 8 (12.5) | 61.5 / 67.0 / 70.0 / 71.6 | 43.7 / 49.5 / 50.4 / 51.1 | 31.8 | Hard 27.2, 5 rounds |
+
+**It can be beaten (bar 4).** One network trained 60 minutes only to beat a table full of Experts gets about 37.9% at 3 players (even 33.3), 27.7 at 4 (25.0), 23.0 at 5 (20.0), 19.5 at 6 (16.7), 16.7 at 7 (14.3), 14.4 at 8 (12.5): the last training window, all lengths mixed, in the training tables and not the arena. At 2 players the perfect rival holds it to 44.3/44.1/45.0/45.8 at 5/10/15/20 rounds (calculated).
+**Second opinion (bar 7), own dice and loop, `tools/check/outside-sim.mjs`, 20 rounds, 4,000 games:** against Hard 74.8%, always-200 73.6%, always-10,000 92.8% with 0.3% of games 0-0 (the old Expert: 88.5%).
+**Checks on the finished page:** unit tests, brute force, Easy/Medium/Hard unchanged, expert-ui, fit-ui, endview-ui, pwa-check 18/18, online on the emulators. Not checked: a real room on live Firestore, a real phone, challenge-ui.
+About 24 of 30 job-hours used. The rating in js/app.mjs is 1445. **Next:** the audit, then the lead merges. Everything below is how it got here; the numbered next steps are done.
+
 **Where it stands:** branch `fair-expert`, worktree `C:/Users/timha/AppData/Local/Temp/claude/wt/bank-fair`. The seal is built (`js/engine.mjs`, `answerBank` is gone), the new player is `js/exact.mjs` + `js/fair-duel.mjs` (2 players, solved) + `js/fair-net.mjs` (3-8 players, network). Nothing is on main.
 
 **How runs start:** `.github/workflows/fair-duel.yml` runs the job list in `.github/fair-run.json` whenever that file is pushed on this branch (a manual start needs the workflow on main). Results: `gh run download <id>`.

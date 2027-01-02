@@ -763,7 +763,7 @@ function boot() {
   if (Profile) {
     Profile.init({
       game: "bank", log: LOG,
-      levels: [{ id: "easy", name: "Easy", rating: 1115 }, { id: "medium", name: "Medium", rating: 1200 }, { id: "hard", name: "Hard", rating: 1255 }, { id: "exact", name: "Expert", rating: 1840 }],   // 96.65% against Hard = 585 points
+      levels: [{ id: "easy", name: "Easy", rating: 1115 }, { id: "medium", name: "Medium", rating: 1200 }, { id: "hard", name: "Hard", rating: 1255 }, { id: "exact", name: "Expert", rating: 1445 }],   // 74.9% against Hard (2 players, 20 rounds) = 190 points
       modes: { friends: { name: "Pass & play" }, online: { name: "Online" } },
       achievements: [
         { id: "first-win", title: "First win", desc: "Win a game of Bank", test: (c) => c.stats.wins >= 1 },

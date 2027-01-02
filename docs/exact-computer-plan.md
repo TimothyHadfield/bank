@@ -1,5 +1,7 @@
 # Exact Bank computer — plan
 
+> **Replaced 2027-01-02 by docs/fair-expert-plan.md.** This Expert could bank a pot after seeing the person bank it; its 96.65% came from that. Its files and tests are in git history only (last at f8c7b25).
+
 > **Tim asked (2026-12-11):** "I'm really curious about AI skills in a online simple game and how they get so good. A while ago we worked on Bank AI and we made an evolution and whatnot that was alright but it seemed like it wasn't great and didn't get into the "perfect decision" range. Bank is a game that is maybe not amazing for a AI to be good at but maybe it is. We then went and tried to make a nural network I think and train it and I don't think I actually got thar far in making it good. I origonally reffered to the Dominion AI on the IOS app and whatnot becuase it seems actually perfect and is incredibly hard to beat in any way. We read the article written about how it was made and tried to recreate it but didn't get great results. I eventually kinda gave up. I then more recently just gave like a simple prompt that said improve the AI in all the games but don't really know what happened and don't think that was a great way to actually improve them. Now it's much later and we have a more talented Ai so I'm thinking that maybe we should relook at it again. what do you think about it?"
 > **Instruction:** none given to build. Project rule: new formulas/models → plan first, tell Tim before building. So: planning only.
 
