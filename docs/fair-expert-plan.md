@@ -10,6 +10,8 @@
 **2 players, done:** lean 0.35, riders 0.15, opening from a pot of 600 for the first 2.0 / 4.1 / 5.6 / 6.1 rounds. Exact shares of the SHIPPED grid at 5/10/15/20 rounds: worst possible rival 48.0 everywhere; 50: 73/75/81/85; 100: 75/73/76/79; 200: 73/74/73/74; 300: 70/74/73/72; 500: 61/67/70/71; 1000: 55/58/60/63; never banks: 59/68/72/74 (the rest are 0-0 ties, it can't lose those). The solver agrees with a plain recursion within 1e-15 (`tests/fair-brute.py`).
 **Open choice (not taken):** a floor of 47 instead of 48 lifts "never banks" to 62/73/81/84, 46 to 65/77/86/91, 45 to 67/79/88/92; it costs against "always 500" (20 rounds: 70.5, 68.8, 64.5, 62.4). Hard beats "always 10,000" more often than Expert does (89 against 70 in a small uncounted look).
 
+**Checked on this branch (2027-01-02, with the trial network):** `npm test` 28 pass; `tests/same-as-ref.mjs origin/main 20` all the same; `tests/expert-ui.mjs` all pass at phone and laptop size; `tests/expert-online.mjs` all pass on the emulators.
+
 **js/fair-net.mjs is still the 6-minute TRIAL network.** Next steps, in order:
 1. When 53280746911 is done, put the four `net.pt` in `tools/fair/nets/a.pt` to `d.pt`, commit, and let one job each run `export.py` on its net and then `arena.mjs --n 3,4,5,6,7,8 --rounds 5,20 --games 1500 --seed 7`. Choose the net with the highest average of "over Hard", among those with the fewest cells below even. Note the minutes a cell takes: the counted run must fit in the 30 hours.
 2. Export the chosen net into js/ and tests/, `npm test`, commit. That commit is the frozen player.
