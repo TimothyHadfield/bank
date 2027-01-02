@@ -17,7 +17,9 @@
 **Rivals who wait for 10,000, 3-8 players:** runs `train-a` to `train-d` already meet fixed pots of 50 to 10,000. `train-e` (seed 105, 130 min, same workflow, started 10:45 UTC) meets far more of those who wait for 1,000 to 10,000. It joins the choice in step 1 as `e.pt`; a net that is clearly worse than Hard against a simple fixed player (bar 8) is passed over. Uncounted look with the trial network (500 games a cell, seed 7, against all-10,000 tables, Expert / Hard): 3 players 92.7/93.2 (5 rounds), 92.4/89.8 (20); 5 players 97.6/60.6, 90.4/88.0; 8 players 98.2/78.3, 88.2/87.8. So the weak spot is the 2-player game: there, 300 games over 5 rounds gave 61 against Hard's 97.
 Runs to wait for: 53280746911 (a-d, about 12:40 UTC) and 53285840436 (e, about 13:00 UTC).
 
-**js/fair-net.mjs is still the 6-minute TRIAL network.** Next steps, in order:
+**Network chosen (run 53300404647, 1,500 games a cell, seed 7, uncounted): `b.pt`** (seed 102, self-play share 0.15). Average lead over Hard across the 12 size/length pairs: a 13.2, b 17.2, c 13.6, d 15.5, e 15.3 points; none had a cell below even or a miss of bar 8, and b led in all 12. Main (50b2dfe) is merged in. **The commit that starts the counted run is the frozen player:** js/exact.mjs, js/fair-duel.mjs, js/fair-net.mjs, js/bots.mjs don't change after it. Steps 1 and 2 below are done.
+
+Next steps, in order:
 1. When 53280746911 is done, put the four `net.pt` in `tools/fair/nets/a.pt` to `d.pt`, commit, and let one job each run `export.py` on its net and then `arena.mjs --n 3,4,5,6,7,8 --rounds 5,20 --games 1500 --seed 7`. Choose the net with the highest average of "over Hard", among those with the fewest cells below even. Note the minutes a cell takes: the counted run must fit in the 30 hours.
 2. Export the chosen net into js/ and tests/, `npm test`, commit. That commit is the frozen player.
 3. Counted run as fixed under "Bars" (split by `--n` and `--rounds` over at most 11 jobs) and the searcher `train.py out 60 201 --beat tools/fair/nets/X.pt`. Read once.

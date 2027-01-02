@@ -1,11 +1,14 @@
 {
-  "what": "choosing the 3-8 player network by the plan's rule (seed 7, not counted games)",
-  "minutes": 90,
+  "what": "THE COUNTED GAMES (docs/fair-expert-plan.md, bars 3 and 8; seed 20270102, 20,000 games a cell, read once) and the searcher of bar 4",
+  "minutes": 170,
   "jobs": [
-    { "name": "choose-a", "run": "cp tools/fair/nets/a.mjs js/fair-net.mjs && node tools/fair/arena.mjs --n 3,4,5,6,7,8 --rounds 5,20 --games 1500 --seed 7 --out out/cells.jsonl" },
-    { "name": "choose-b", "run": "cp tools/fair/nets/b.mjs js/fair-net.mjs && node tools/fair/arena.mjs --n 3,4,5,6,7,8 --rounds 5,20 --games 1500 --seed 7 --out out/cells.jsonl" },
-    { "name": "choose-c", "run": "cp tools/fair/nets/c.mjs js/fair-net.mjs && node tools/fair/arena.mjs --n 3,4,5,6,7,8 --rounds 5,20 --games 1500 --seed 7 --out out/cells.jsonl" },
-    { "name": "choose-d", "run": "cp tools/fair/nets/d.mjs js/fair-net.mjs && node tools/fair/arena.mjs --n 3,4,5,6,7,8 --rounds 5,20 --games 1500 --seed 7 --out out/cells.jsonl" },
-    { "name": "choose-e", "run": "cp tools/fair/nets/e.mjs js/fair-net.mjs && node tools/fair/arena.mjs --n 3,4,5,6,7,8 --rounds 5,20 --games 1500 --seed 7 --out out/cells.jsonl" }
+    { "name": "count-8", "run": "node tools/fair/arena.mjs --n 8 --rounds 5,10,15,20 --games 20000 --seed 20270102 --out out/cells.jsonl" },
+    { "name": "count-7", "run": "node tools/fair/arena.mjs --n 7 --rounds 5,10,15,20 --games 20000 --seed 20270102 --out out/cells.jsonl" },
+    { "name": "count-6", "run": "node tools/fair/arena.mjs --n 6 --rounds 5,10,15,20 --games 20000 --seed 20270102 --out out/cells.jsonl" },
+    { "name": "count-5", "run": "node tools/fair/arena.mjs --n 5 --rounds 5,10,15,20 --games 20000 --seed 20270102 --out out/cells.jsonl" },
+    { "name": "count-4", "run": "node tools/fair/arena.mjs --n 4 --rounds 5,10,15,20 --games 20000 --seed 20270102 --out out/cells.jsonl" },
+    { "name": "searcher", "py": "numpy torch --extra-index-url https://download.pytorch.org/whl/cpu", "run": "LOG=300 python tools/fair/train.py out 60 201 --beat tools/fair/nets/b.pt" },
+    { "name": "count-3", "run": "node tools/fair/arena.mjs --n 3 --rounds 5,10,15,20 --games 20000 --seed 20270102 --out out/cells.jsonl" },
+    { "name": "count-2", "run": "node tools/fair/arena.mjs --n 2 --rounds 5,10,15,20 --games 20000 --seed 20270102 --out out/cells.jsonl" }
   ]
 }
