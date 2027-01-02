@@ -5,7 +5,17 @@
 
 **How runs start:** `.github/workflows/fair-duel.yml` runs the job list in `.github/fair-run.json` whenever that file is pushed on this branch (a manual start needs the workflow on main). Results: `gh run download <id>`.
 
-**Run so far (choosing runs, no counted game):** 53277728693 and 53279861833 (2-player lean, trainer trial), 53280746911 (opening rule per length = `open-*`; training = `train-a` to `train-d`, 165 min each).
+**Run so far (choosing runs, no counted game):** 53277728693 and 53279861833 (2-player lean, trainer trial), 53280746911 (opening rule per length = `open-*`; training = `train-a` to `train-d`, 165 min each, started 09:45 UTC), 53282113845 (2-player table), 53283435311 (lower floors). About 14 of 30 job-hours once training ends.
+
+**2 players, done:** lean 0.35, riders 0.15, opening from a pot of 600 for the first 2.0 / 4.1 / 5.6 / 6.1 rounds. Exact shares of the SHIPPED grid at 5/10/15/20 rounds: worst possible rival 48.0 everywhere; 50: 73/75/81/85; 100: 75/73/76/79; 200: 73/74/73/74; 300: 70/74/73/72; 500: 61/67/70/71; 1000: 55/58/60/63; never banks: 59/68/72/74 (the rest are 0-0 ties, it can't lose those). The solver agrees with a plain recursion within 1e-15 (`tests/fair-brute.py`).
+**Open choice (not taken):** a floor of 47 instead of 48 lifts "never banks" to 62/73/81/84, 46 to 65/77/86/91, 45 to 67/79/88/92; it costs against "always 500" (20 rounds: 70.5, 68.8, 64.5, 62.4). Hard beats "always 10,000" more often than Expert does (89 against 70 in a small uncounted look).
+
+**js/fair-net.mjs is still the 6-minute TRIAL network.** Next steps, in order:
+1. When 53280746911 is done, put the four `net.pt` in `tools/fair/nets/a.pt` to `d.pt`, commit, and let one job each run `export.py` on its net and then `arena.mjs --n 3,4,5,6,7,8 --rounds 5,20 --games 1500 --seed 7`. Choose the net with the highest average of "over Hard", among those with the fewest cells below even. Note the minutes a cell takes: the counted run must fit in the 30 hours.
+2. Export the chosen net into js/ and tests/, `npm test`, commit. That commit is the frozen player.
+3. Counted run as fixed under "Bars" (split by `--n` and `--rounds` over at most 11 jobs) and the searcher `train.py out 60 201 --beat tools/fair/nets/X.pt`. Read once.
+4. `EXPERT_SIZES` in js/app.mjs = the sizes that passed; the rating in js/app.mjs (still 1840) = 1255 + 400 log10(p / (1 - p)) with p = the counted share against Hard, 2 players, 20 rounds; rewrite the Expert lines of docs/levels.md and progress.md; `node tools/check/outside-sim.mjs . duel 4000` and `many`.
+5. Report to the lead for the audit.
 
 **Limits of the brief (from the lead):**
 - Work only in this worktree and branch. Another session may bump js/online.js on main: fetch before pushing. Commit with explicit paths, never `git add -A`, messages end with `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`.
@@ -78,6 +88,14 @@ Fair 2-player play from level, share at 5 / 10 rounds. "Lean" = how far the play
 5. Sizes that miss keep Hard and are reported.
 6. Fairness: a computer's choice is identical whether or not the person banks on that pot; the seal never reaches the page or the room before it opens. Each new test is first seen failing on a planted fault.
 7. Headline rechecked with tools/check/outside-sim.mjs.
+
+### The counted run, fixed before it starts
+- `node tools/fair/arena.mjs --games 20000 --seed 20270102`, all sizes 2-8, lengths 5/10/15/20, one cell per rival type. 19 types, every other seat the same type except `mix`: itself, mix (a new random draw of 13 types per seat and game), Easy, Medium, Hard, always banks at 50 / 100 / 150 / 200 / 300 / 500 / 1000 / 10,000, copier (200, or the pot after the first bank), follower (only after a bank), chaser (banks to take the lead, 120 when leading), early (roll 4), late (roll 9), person (a new target of 80-360 every round).
+- Hard plays the same seat on the same dice, so "better than Hard" is a paired difference.
+- **Bar 3, first half:** per size and length, the plain average over the 18 types other than itself of Expert minus Hard; the 95% range must be above zero.
+- **Bar 3, second half:** a cell misses when its whole 95% range lies under an even share (1 / players). Any miss at any length = the size keeps Hard (bar 5).
+- Bar 4 is a report, not a pass mark: a network trained 60 minutes against a frozen Expert in all other seats (3-8 players); at 2 players the exact worst rival.
+- Choosing the network used other seeds (training seeds 101-104, choosing seed 7). The counted seed is played once and read once.
 
 ## Order of work
 1. Finish the lean runs on Actions, choose, add brute-force and worst-rival checks. 2. Seal in the engine with tests. 3. Train and measure 3-8. 4. Wire the app, texts and rating. 5. Screens at 393 px and laptop width (phone-check and design-taste skills). 6. Final table, commit, push, report to the lead for the audit.

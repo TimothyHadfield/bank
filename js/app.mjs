@@ -127,6 +127,8 @@ async function present(prev, s) {
     const at = evs.findIndex((e) => e.t === "roll"), roll = evs[at];
     const first = evs.slice(0, Math.max(0, at)).filter((e) => e.t === "bank");   // Expert tables: banks on the pot before this roll
     for (const b of first) showBank(b);
+    const sub = $("[data-act=bank] .sub");
+    if (first.length && sub) sub.textContent = prev.pot;                          // the new pot would give the coming roll away
     if (first.length) await wait(fast(1000));
     if (roll) await showRoll(prev, roll);
     const banks = evs.filter((e, i) => e.t === "bank" && i > at);

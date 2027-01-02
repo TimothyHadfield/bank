@@ -120,6 +120,8 @@ for (const [label, engine, vp] of [["phone", "webkit", { width: 393, height: 659
   await put(at); await p.waitForTimeout(200);
   check(!/\+/.test(await seats()), `${label}: two computers have banked in secret: the seats say nothing (${await seats()})`);
   await shot(p, "4-before");
+  const caught = await p.evaluate(async () => { const n = __early.length, e = document.querySelector('.seat[data-seat="1"]'); e.classList.add("banked"); await new Promise((k) => setTimeout(k, 50)); e.classList.remove("banked"); return __early.length - n; });
+  check(caught > 0, `${label}: planted: a seat that gives the secret away is caught by the watch used above`);
   let from = await p.evaluate(() => { const n = __msgs.length; document.querySelector("[data-act=bank]").click(); return n; });
   await p.waitForTimeout(500); await shot(p, "5-you-banked"); await p.waitForTimeout(700); await shot(p, "6-they-had-banked");
   await p.waitForFunction(() => !BankApp.busy);
@@ -128,6 +130,7 @@ for (const [label, engine, vp] of [["phone", "webkit", { width: 393, height: 659
   await put({ ...at, seal: [1] }); await p.waitForTimeout(200);
   from = await p.evaluate(() => { const n = __msgs.length, r = Math.random, q = [0.05, 0.2]; Math.random = () => (q.length ? q.shift() : r()); BankApp.localAct(0, { t: "roll" }, () => (q.length ? q.shift() : r())); Math.random = r; return n; });
   await p.waitForTimeout(300); await shot(p, "7-rolled-it-had-banked");
+  check(await p.textContent("[data-act=bank] .sub") === "150", `${label}: the Bank button doesn't give the coming roll away`);
   await p.waitForFunction(() => !BankApp.busy);
   const log = await p.evaluate((k) => __msgs.slice(k), from); say = log.map((x) => x[0]);
   const now = await p.evaluate(() => { const s = BankApp.G.s; return [s.pot, s.scores[1], s.banked[1], s.gains[1]]; });
