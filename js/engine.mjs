@@ -64,8 +64,9 @@ function nextIn(s, from) {
   return -1;
 }
 
-function endRound(s, bust) {
+function endRound(s, bust, peak) {
   s.hist.push({ r: s.round, g: s.gains.slice(), bust: !!bust, pot: s.pot, rolls: s.roll });
+  if (bust && sealed(s)) s.hist[s.hist.length - 1].peak = peak;   // the pot the 7 took: everybody saw it, and Expert remembers who let it go by
   s.ev.push({ t: "end", round: s.round, bust: !!bust });
   if (s.round >= s.opts.rounds) {
     s.over = true;
@@ -141,7 +142,7 @@ export function apply(state, seat, action, rng = Math.random) {
     s.dice = [a, b];
     s.ev.push({ t: "roll", seat, d: [a, b], kind: e.kind, before: s.pot, pot: e.pot, roll: s.roll });
     s.pot = e.pot;
-    if (e.kind === "bust") { endRound(s, true); return s; }
+    if (e.kind === "bust") { endRound(s, true, s.ev[s.ev.length - 1].before); return s; }
     // pass the dice before the computers react, so a computer roller that banks hands them on
     s.roller = nextIn(s, s.roller);
     computersDecide(s, rng);

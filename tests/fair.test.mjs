@@ -133,6 +133,17 @@ test("the Expert reads only what every player sees, and never touches the dice",
   }
 });
 
+test("2 players: it remembers the pot a 7 took from everybody in an earlier round, and a bank by anybody ends that reading", () => {
+  const s = setup(2, { rounds: 10 }, () => 0, [0, 1].map((i) => people(1)(0, i)));
+  Object.assign(s, { roll: 6, rid: 6, pot: 400, roller: 0, seal: [] });
+  const at = (o) => chance({ ...s, roll: 3, rid: 9, pot: 20, ...o }, 1);
+  assert.equal(at({}), 0, "nothing seen yet: it waits at level");
+  engine.apply(s, 0, { t: "roll" }, faces(3, 4));
+  assert.equal(s.hist[0].peak, 400);
+  assert.equal(at({}), 1, "he let 400 go: it banks first at once");
+  assert.equal(at({ scores: [70, 70] }), 0, "somebody has banked: no longer a pure waiter");
+});
+
 test("tables without an Expert carry nothing new", () => {
   const s = setup(3, {}, mulberry(3), [{ kind: "human" }, { kind: "computer", level: "hard" }, { kind: "computer", level: "easy" }]), rng = mulberry(4);
   while (!s.over) { engine.apply(s, s.roller, { t: "roll" }, rng); assert.ok(!("seal" in s) && !("salt" in s)); assert.equal(game.publicView(s), s); }
@@ -165,8 +176,9 @@ test("the page's network gives the trained network's answers", () => {
 test("2 players: the page's table gives the checked table's answers", () => {
   const cases = JSON.parse(readFileSync(new URL("fair-duel-cases.json", import.meta.url)));
   assert.ok(cases.length >= 200);
-  for (const [left, lead, pot, out, p] of cases) {
-    const got = chance({ n: 2, roll: 5, round: 20 - left, pot, opts: { rounds: 20 }, scores: [3000 + lead, 3000], banked: [false, !!out] }, 0);
+  for (const [left, lead, pot, out, p, rounds = 20, go] of cases) {
+    const base = go == null ? 3000 : 0, hist = go == null ? [] : [{ g: [0, 0], bust: true, peak: 9 }, { g: [0, 0], bust: true, peak: go }];
+    const got = chance({ n: 2, roll: 5, round: rounds - left, pot, opts: { rounds }, scores: [base + lead, base], banked: [false, !!out], hist }, 0);
     assert.ok(Math.abs(got - p) < 1e-6, `left ${left} lead ${lead} pot ${pot} out ${out}: ${got} instead of ${p}`);
   }
 });

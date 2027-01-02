@@ -40,12 +40,15 @@ export function netChance(s, me) {
   return 1 / (1 + Math.exp(-dense(L.pi, dense(L.h2, dense(L.h1, [...sum, ...top, ...own], true), true), false)[0]));
 }
 
+/** 2 players, nobody has banked all game: the biggest pot the rival let a 7 take in an EARLIER round (0 = none yet). */
+const letGo = (s) => (s.scores[0] || s.scores[1] ? 0 : s.hist.reduce((m, h) => Math.max(m, h.peak || 0), 0));
+
 /** The chance that seat `me` banks the current pot. */
 export function chance(s, me) {
   if (s.roll < 3) return 0;                           // the next roll can't bust: waiting costs nothing
   if (s.n > 2) return netChance(s, me);
   const left = s.opts.rounds - s.round, lead = s.scores[me] - s.scores[1 - me];
-  return s.banked[1 - me] ? +alone(left, lead, s.pot) : bankChance(left, lead, s.pot, s.opts.rounds);
+  return s.banked[1 - me] ? +alone(left, lead, s.pot) : bankChance(left, lead, s.pot, s.opts.rounds, letGo(s));
 }
 
 export function exact(s, me) {

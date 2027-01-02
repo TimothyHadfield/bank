@@ -32,7 +32,7 @@ function play(seats, rounds, answer) {
       }
       if (s.banked.every(Boolean)) break;
     }
-    s.hist.push({ g });
+    s.hist.push(s.banked.every(Boolean) ? { g } : { g, peak: s.pot });       // peak: the pot the 7 took, seen by everybody
   }
   const top = Math.max(...s.scores), w = s.scores.filter((x) => x === top).length;
   return { share: s.scores[0] === top ? 1 / w : 0, win: s.scores[0] === top && w === 1, tie: s.scores[0] === top && w > 1, all0: top === 0 };

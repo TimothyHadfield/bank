@@ -1,9 +1,10 @@
 """The solved 2-player play on a coarse grid -> js/fair-duel.mjs, with the GRID checked against the worst rival, not the solver.
 
-  python tools/fair/duel-table.py LEAN,RIDERS T js/fair-duel.mjs tests/fair-duel-cases.json [FLOOR=48]
+  python tools/fair/duel-table.py LEAN,RIDERS RULES js/fair-duel.mjs tests/fair-duel-cases.json
 
-Solves the leaning game itself (tools/lean-pick.py, a few seconds); T = the pot from which the opening rule may bank at level. The opening rounds are tuned
-again here on the grid itself, so that the printed worst case is that of the shipped play.
+Solves the leaning game itself (tools/lean-pick.py, a few seconds). RULES = the opening at level for 5;10;15;20 rounds, each X,x,Y:
+in the first x rounds (a fraction is a chance) bank first at once when the rival let a pot of X or more go in an earlier round and
+nobody has banked all game (X 0 = never), or from a pot of Y whatever he did (Y 0 = never). See tools/waiter-sweep.py.
 """
 import importlib.util, json, os, sys
 from concurrent.futures import ProcessPoolExecutor
@@ -11,6 +12,8 @@ import numpy as np
 _d = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("lean_pick", os.path.join(_d, "..", "lean-pick.py"))
 lp = importlib.util.module_from_spec(spec); spec.loader.exec_module(lp)
+spec = importlib.util.spec_from_file_location("waiter_sweep", os.path.join(_d, "..", "waiter-sweep.py"))
+ws = importlib.util.module_from_spec(spec); spec.loader.exec_module(ws)
 DM, PM, N, D = lp.DM, lp.PM, lp.N, lp.D
 CH = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_"
 GN = [1, 2, 3, 5, 8, 12, 18, 26, 36, 48, 62, 80, 100, 125, 155, 190, 235, 290, 360, 450, 560, 700, 880, 1100, 1500]   # points apart
@@ -75,18 +78,20 @@ def alone(Vr):
 
 
 def job(a):
-    path, T, floor, R = a; z = np.load(path); x = np.floor(100 * lp.tune(z["bank"], z["solo"], T, floor, R)) / 100
-    return R, x, [(n, 100 * lp.evaluate(z["bank"], z["solo"], T, lp.opening(R, x), rv, R)[R][DM]) for n, rv in lp.RIVALS.items()]
+    path, R, rule, name = a; z = np.load(path); X, x, same = rule
+    return ws.evaluate(z["bank"], z["solo"], ws.rule(R, 1, x, same), X or 10 ** 9, ws.RIV[name], R)
 
 
 JS = '''// The Expert's solved play for 2 players (docs/fair-expert-plan.md). Made by tools/fair/duel-table.py. Do not edit.
 //   bankChance: both still in. Behind it mostly goes first, in front it mostly waits, each by a chance so it can't be read.
-//               At level it banks first only from a pot of %(T)d, in the first rounds of a game: that wins against somebody who never banks.
+//               At level it waits, unless the rival looks like somebody who only waits too: OPEN, by rounds in the game, is
+//               [X, x, Y]: in the first x rounds bank first at once if he let a pot of X or more go in an EARLIER round and nobody
+//               has banked all game, or from a pot of Y whatever he did (0 = never).
 //   alone     : the rival has banked; worked out from the value table V (chance to win with so many points ahead).
 const CH = "%(CH)s";
 const code = Object.fromEntries([...CH].map((c, i) => [c, i]));
 const GN = %(GN)s, BELOW = %(BELOW)s, ABOVE = %(ABOVE)s, GV = %(GV)s;
-const OPEN_AT = %(T)d, OPEN_ROUNDS = %(X)s;
+const OPEN = %(X)s;
 const V = %(V)s;
 const B = [
 %(B)s
@@ -95,10 +100,12 @@ const COLS = BELOW.length + 1 + ABOVE.length, PM = %(PM)d, DM = %(DM)d;
 /** [lower index, weight of the next one] */
 function spot(g, x) { let i = 0; while (i < g.length - 2 && x >= g[i + 1]) i++; return [i, Math.min(1, Math.max(0, (x - g[i]) / (g[i + 1] - g[i])))]; }
 
-export function bankChance(left, lead, pot, rounds = 20) {
+/** letGo: the biggest pot he let a 7 take in an earlier round of a game in which nobody has banked yet (else 0). */
+export function bankChance(left, lead, pot, rounds = 20, letGo = 0) {
   if (lead === 0) {
     const len = [5, 10, 15, 20].reduce((a, b) => (Math.abs(b - rounds) < Math.abs(a - rounds) ? b : a));
-    return pot >= OPEN_AT ? Math.min(1, Math.max(0, OPEN_ROUNDS[len] - (rounds - 1 - left))) : 0;
+    const [X, x, Y] = OPEN[len];
+    return (X && letGo >= X) || (Y && pot >= Y) ? Math.min(1, Math.max(0, x - (rounds - 1 - left))) : 0;
   }
   const n = Math.min(DM, Math.abs(lead)), P = Math.min(PM, pot), row = B[left * 2 + (lead > 0 ? 1 : 0)];
   const [i, w] = spot(GN, n);
@@ -142,22 +149,26 @@ export function alone(left, lead, pot) {
 
 
 if __name__ == "__main__":
-    src, T, js, cases = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4]; floor = float(sys.argv[5]) if len(sys.argv) > 5 else 48
+    src, js, cases = sys.argv[1], sys.argv[3], sys.argv[4]; X = {R: [float(v) for v in r.split(",")] for R, r in zip(lp.LENGTHS, sys.argv[2].split(";"))}
     lean, riders = map(float, src.split(",")); V, bk, so = lp.solve(lean, lp.sl.crowd(riders)); z = dict(V=V, bank=(bk * 255).round(), solo=so); t = sample(z["bank"].astype(float)); bank = full(t); g, mid, Vr = values(z["V"]); solo = alone(Vr)
     print(f"alone: same answer as the solver in {100 * (solo == z['solo']).mean():.2f}% of states; bank chance off by {np.abs(bank[:, 6:, :] - z['bank'][:, 6:, :] / 255).mean():.4f} on average", flush=True)
-    tmp = js + ".tmp.npz"; np.savez(tmp, bank=bank, solo=solo); X = {}
+    tmp = js + ".tmp.npz"; np.savez(tmp, bank=bank * 255, solo=solo); names = ["worst", "50", "100", "150", "200", "300", "400", "500", "700", "1000", "never", "copier", "smart200"]
     with ProcessPoolExecutor(int(os.environ.get("PROCS", 4))) as ex:
-        for R, x, out in ex.map(job, [(tmp, T, floor, R) for R in lp.LENGTHS]):
-            X[R] = float(x); print(f"shipped grid, {R} rounds, opening for {x:.2f}: " + "  ".join(f"{n} {v:.2f}" for n, v in out), flush=True)
+        res = list(ex.map(job, [(tmp, R, X[R], n) for R in lp.LENGTHS for n in names]))
+    for i, R in enumerate(lp.LENGTHS): print(f"shipped grid, {R} rounds, opening {X[R]}: " + "  ".join(f"{n} {v:.2f}" for n, v in zip(names, res[i * len(names):])), flush=True)
     os.remove(tmp); j = lambda o: json.dumps(o, separators=(",", ":"))
     rows = ",\n".join('"' + "".join(CH[v] for v in t[left, sg].flatten()) + '"' for left in range(N) for sg in (0, 1))
     vv = "[" + ",\n".join(j([g[left, 0].tolist(), mid[left], g[left, 1].tolist()]) for left in range(N)) + "]"
-    with open(js, "w", newline="\n") as f: f.write(JS % dict(T=T, CH=CH, GN=j(GN), BELOW=j(BELOW), ABOVE=j(ABOVE), GV=j(GV), X=j(X), V=vv, B=rows, PM=PM, DM=DM))
+    with open(js, "w", newline="\n") as f: f.write(JS % dict(CH=CH, GN=j(GN), BELOW=j(BELOW), ABOVE=j(ABOVE), GV=j(GV), X=j(X), V=vv, B=rows, PM=PM, DM=DM))
     r = np.random.default_rng(1); out = []
     for k in range(400):
         left, P, rb = int(r.integers(N)), int(6 + np.exp(r.uniform(0, 6.8))), int(r.integers(2)); d = int(r.integers(-400, 401)) if k % 3 else int(r.integers(-12, 13))
         if rb: p = float(solo[left, min(P, PM), DM + d])
         elif d: p = float(bank[left, min(P, PM), DM + d])
-        else: p = float(lp.opening(20, X[20])[left]) if P >= T else 0.0
-        out.append([left, d, P, rb, round(p, 7)])
+        else: p = 0.0 if X[20][2] == 0 else None
+        if p is not None: out.append([left, d, P, rb, round(p, 7)])
+    for R in lp.LENGTHS:                                                     # level: [left, 0, pot, 0, chance, rounds, pot let go earlier]
+        for left in range(R):
+            for P, go in ((9, 0), (9, 90), (40, 160), (700, 0), (700, 2000)):
+                out.append([left, 0, P, 0, round(float(ws.rule(R, 1, X[R][1], X[R][2])(left, P, int(X[R][0] > 0 and go >= X[R][0]))), 7), R, go])
     json.dump(out, open(cases, "w", newline="\n"), separators=(",", ":"))

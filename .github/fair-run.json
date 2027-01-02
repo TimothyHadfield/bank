@@ -1,11 +1,8 @@
 {
-  "what": "2 players against somebody who just waits: ties worth less, reading earlier rounds (calculated, not counted games)",
-  "minutes": 70,
+  "what": "2-player tables with the reading of earlier rounds, exact shares on the shipped grid and an uncounted look next to Hard (seed 7)",
+  "minutes": 45,
   "jobs": [
-    { "name": "wait-tie", "py": "numpy", "run": "python tools/waiter-sweep.py tie" },
-    { "name": "wait-read-5", "py": "numpy", "run": "python tools/waiter-sweep.py read 5 44,42,40" },
-    { "name": "wait-read-10", "py": "numpy", "run": "python tools/waiter-sweep.py read 10 46,45,44" },
-    { "name": "wait-read-15", "py": "numpy", "run": "python tools/waiter-sweep.py read 15 47,45.5,44" },
-    { "name": "wait-read-20", "py": "numpy", "run": "python tools/waiter-sweep.py read 20 47,45.5,44" }
+    { "name": "read-table-5at41", "py": "numpy", "run": "python tools/fair/duel-table.py 0.35,0.15 '0,0.75,1;100,8,0;150,15,0;200,20,0' out/fair-duel.mjs out/fair-duel-cases.json && cp out/fair-duel.mjs js/ && cp out/fair-duel-cases.json tests/ && node --test tests/fair.test.mjs && node tools/fair/arena.mjs --n 2 --games 10000 --seed 7" },
+    { "name": "read-table-5at44", "py": "numpy", "run": "python tools/fair/duel-table.py 0.35,0.15 '0,0.21,1;150,7,0;200,15,0;150,20,0' out/fair-duel.mjs out/fair-duel-cases.json && cp out/fair-duel.mjs js/ && cp out/fair-duel-cases.json tests/ && node --test tests/fair.test.mjs && node tools/fair/arena.mjs --n 2 --games 10000 --seed 7" }
   ]
 }

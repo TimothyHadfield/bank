@@ -48,7 +48,7 @@ export function play(hero, rivals, rounds, seed, me) {
       for (const i of want) { s.banked[i] = true; s.gains[i] = s.pot; s.scores[i] += s.pot; }
       if (s.banked.every(Boolean)) break;
     }
-    s.hist.push({ r: s.round, g: s.gains, bust, rolls: s.roll });
+    s.hist.push({ r: s.round, g: s.gains, bust, rolls: s.roll, ...(bust && { peak: s.pot }) });
   }
   const hi = Math.max(...s.scores), w = s.scores.filter((v) => v === hi).length;
   return { share: s.scores[me] === hi ? 1 / w : 0, tie: s.scores[me] === hi && w > 1, zero: hi === 0, scores: s.scores };
