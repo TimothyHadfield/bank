@@ -1,8 +1,7 @@
 {
-  "what": "2-player tables with the reading of earlier rounds, exact shares on the shipped grid and an uncounted look next to Hard (seed 7)",
+  "what": "2-player table with the chosen opening rules (not counted games)",
   "minutes": 45,
   "jobs": [
-    { "name": "read-table-5at41", "py": "numpy", "run": "python tools/fair/duel-table.py 0.35,0.15 '0,0.75,1;100,8,0;150,15,0;200,20,0' out/fair-duel.mjs out/fair-duel-cases.json && cp out/fair-duel.mjs js/ && cp out/fair-duel-cases.json tests/ && node --test tests/fair.test.mjs && node tools/fair/arena.mjs --n 2 --games 10000 --seed 7" },
-    { "name": "read-table-5at44", "py": "numpy", "run": "python tools/fair/duel-table.py 0.35,0.15 '0,0.21,1;150,7,0;200,15,0;150,20,0' out/fair-duel.mjs out/fair-duel-cases.json && cp out/fair-duel.mjs js/ && cp out/fair-duel-cases.json tests/ && node --test tests/fair.test.mjs && node tools/fair/arena.mjs --n 2 --games 10000 --seed 7" }
+    { "name": "table-chosen", "py": "numpy", "run": "python tools/fair/duel-table.py 0.35,0.15 '0,0.21,1;100,8,0;200,15,0;200,20,0' out/fair-duel.mjs out/fair-duel-cases.json && cp out/fair-duel.mjs js/ && cp out/fair-duel-cases.json tests/ && node --test tests/engine.test.mjs tests/fair.test.mjs" }
   ]
 }
