@@ -14,7 +14,7 @@ def dealer(selfshare, beat):
     R4 = torch.tensor([5, 10, 15, 20])
     def deal(k):
         n = torch.where(torch.rand(k) < 0.06, 2, torch.randint(3, 9, (k,)))
-        if beat: n = torch.randint(2, 9, (k,))
+        if beat: n = torch.randint(3, 9, (k,))                                    # 2 players: the exact worst rival instead
         R = torch.where(torch.rand(k) < 0.75, R4[torch.randint(0, 4, (k,))], torch.randint(1, 21, (k,)))
         if beat:
             kind = torch.full((k, S), OLD); kind[torch.arange(k), (torch.rand(k) * n).long()] = ME

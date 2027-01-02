@@ -1,13 +1,11 @@
 # Fair Expert: plan
 
-## START HERE (2027-01-02, stopped for a chat reset)
-**Where it stands:** branch `fair-expert` (from main f8c7b25), worktree `C:/Users/timha/AppData/Local/Temp/claude/wt/bank-fair`. Plan drafted, three probe tools written, **nothing built in the app**: js/, texts and tests are untouched, and the live Expert still answers banks. No Actions workflow exists yet, 0 of 30 job-hours used. No processes or locks left.
+## START HERE (2027-01-02, second session)
+**Where it stands:** branch `fair-expert`, worktree `C:/Users/timha/AppData/Local/Temp/claude/wt/bank-fair`. The seal is built (`js/engine.mjs`, `answerBank` is gone), the new player is `js/exact.mjs` + `js/fair-duel.mjs` (2 players, solved) + `js/fair-net.mjs` (3-8 players, network). Nothing is on main.
 
-**Decided:** remove `answerBank`; seal the computers' choices at the roll; 2 players = solved simultaneous game with a lean towards ordinary rivals; 3-8 players = one small net trained by self-play against a mixed population. Reasons below.
+**How runs start:** `.github/workflows/fair-duel.yml` runs the job list in `.github/fair-run.json` whenever that file is pushed on this branch (a manual start needs the workflow on main). Results: `gh run download <id>`.
 
-**Next step:** write `.github/workflows/fair-duel.yml` (manual start, one short job per lean/riders pair) and run there what the laptop did not finish:
-`python tools/solve-lean.py 20 0.15 0 0.2 0.35 0.5 1` and the same with riders `0.4`.
-Then choose the lean by the rule under "Chosen way", and go on with the order of work.
+**Run so far (choosing runs, no counted game):** 53277728693 and 53279861833 (2-player lean, trainer trial), 53280746911 (opening rule per length = `open-*`; training = `train-a` to `train-d`, 165 min each).
 
 **Limits of the brief (from the lead):**
 - Work only in this worktree and branch. Another session may bump js/online.js on main: fetch before pushing. Commit with explicit paths, never `git add -A`, messages end with `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`.
