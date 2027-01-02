@@ -1,11 +1,13 @@
 // The Expert's solved play for 2 players (docs/fair-expert-plan.md). Made by tools/fair/duel-table.py. Do not edit.
 //   bankChance: both still in. Behind it mostly goes first, in front it mostly waits, each by a chance so it can't be read.
-//               At level it banks first only from a pot of 600, in the first rounds of a game: that wins against somebody who never banks.
+//               At level it waits, unless the rival looks like somebody who only waits too: OPEN, by rounds in the game, is
+//               [X, x, Y]: in the first x rounds bank first at once if he let a pot of X or more go in an EARLIER round and nobody
+//               has banked all game, or from a pot of Y whatever he did (0 = never).
 //   alone     : the rival has banked; worked out from the value table V (chance to win with so many points ahead).
 const CH = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_";
 const code = Object.fromEntries([...CH].map((c, i) => [c, i]));
 const GN = [1,2,3,5,8,12,18,26,36,48,62,80,100,125,155,190,235,290,360,450,560,700,880,1100,1500], BELOW = [0.02,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.88,0.95,0.99], ABOVE = [1,3,6,11,18,28,42,60,85,115,150,200,270,360,480,650,1000], GV = [1,2,3,4,5,6,7,8,9,10,12,14,17,20,25,30,36,43,51,60,70,82,96,112,130,150,175,205,240,280,330,390,460,540,640,760,900,1100,1300,1500];
-const OPEN_AT = 600, OPEN_ROUNDS = {"5":2.57,"10":6.06,"15":9.16,"20":11.26};
+const OPEN = {"5":[0.0,0.21,1.0],"10":[100.0,8.0,0.0],"15":[200.0,15.0,0.0],"20":[200.0,20.0,0.0]};
 const V = [[[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],5000,[10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000,10000]],
 [[1604,1604,1603,1603,1601,1598,1598,1596,1593,1590,1584,1573,1545,1500,1410,1331,1257,1191,1129,1072,1023,960,830,748,695,644,579,512,462,427,391,353,320,281,240,190,143,101,84,77],5271,[8466,8466,8466,8466,8466,8466,8466,8466,8467,8467,8471,8478,8502,8542,8624,8697,8765,8827,8885,8940,8986,9067,9245,9349,9409,9467,9549,9635,9697,9731,9773,9823,9865,9890,9915,9950,9978,9989,9989,9992]],
 [[3084,3077,3069,3061,3052,3042,3034,3023,3010,2998,2972,2941,2881,2805,2668,2544,2424,2309,2198,2092,1996,1866,1640,1491,1387,1286,1160,1030,930,858,781,701,634,558,476,378,285,205,171,153],5438,[7414,7418,7422,7427,7432,7437,7444,7451,7458,7467,7489,7517,7568,7630,7740,7837,7933,8028,8118,8204,8285,8436,8690,8849,8948,9050,9188,9334,9438,9501,9577,9667,9741,9789,9836,9899,9951,9972,9975,9983]],
@@ -72,10 +74,12 @@ const COLS = BELOW.length + 1 + ABOVE.length, PM = 1000, DM = 1500;
 /** [lower index, weight of the next one] */
 function spot(g, x) { let i = 0; while (i < g.length - 2 && x >= g[i + 1]) i++; return [i, Math.min(1, Math.max(0, (x - g[i]) / (g[i + 1] - g[i])))]; }
 
-export function bankChance(left, lead, pot, rounds = 20) {
+/** letGo: the biggest pot he let a 7 take in an earlier round of a game in which nobody has banked yet (else 0). */
+export function bankChance(left, lead, pot, rounds = 20, letGo = 0) {
   if (lead === 0) {
     const len = [5, 10, 15, 20].reduce((a, b) => (Math.abs(b - rounds) < Math.abs(a - rounds) ? b : a));
-    return pot >= OPEN_AT ? Math.min(1, Math.max(0, OPEN_ROUNDS[len] - (rounds - 1 - left))) : 0;
+    const [X, x, Y] = OPEN[len];
+    return (X && letGo >= X) || (Y && pot >= Y) ? Math.min(1, Math.max(0, x - (rounds - 1 - left))) : 0;
   }
   const n = Math.min(DM, Math.abs(lead)), P = Math.min(PM, pot), row = B[left * 2 + (lead > 0 ? 1 : 0)];
   const [i, w] = spot(GN, n);
