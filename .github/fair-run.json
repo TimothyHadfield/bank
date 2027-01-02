@@ -1,7 +1,12 @@
 {
-  "what": "a fifth training run with many more rivals who wait for 1,000 to 10,000 (not counted games)",
-  "minutes": 150,
+  "what": "2 players against somebody who just waits: the bound, ties worth less, reading earlier rounds; Hard's own shares (not counted games)",
+  "minutes": 60,
   "jobs": [
-    { "name": "train-e", "py": "numpy torch --extra-index-url https://download.pytorch.org/whl/cpu", "run": "LOG=600 HIGH=0.35 python tools/fair/train.py out 130 105 0.2" }
+    { "name": "wait-bound-tie", "py": "numpy", "run": "python tools/waiter-sweep.py bound && python tools/waiter-sweep.py tie" },
+    { "name": "wait-read-5", "py": "numpy", "run": "python tools/waiter-sweep.py read 5 44,42,40" },
+    { "name": "wait-read-10", "py": "numpy", "run": "python tools/waiter-sweep.py read 10" },
+    { "name": "wait-read-15", "py": "numpy", "run": "python tools/waiter-sweep.py read 15" },
+    { "name": "wait-read-20", "py": "numpy", "run": "python tools/waiter-sweep.py read 20" },
+    { "name": "wait-hard", "run": "node tools/fair/arena.mjs --n 2 --games 10000 --seed 7 --types hard,T50,T100,T150,T200,T300,T500,T1000,T10000,early,late" }
   ]
 }
