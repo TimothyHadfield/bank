@@ -8,30 +8,31 @@ const d6 = () => randomInt(1, 7);
 const reads = new Set();
 const trap = () => { throw new Error("asked for randomness"); };
 function view(s) {
-  const o = { n: s.n, scores: [...s.scores], banked: [...s.banked], pot: s.pot, roll: s.roll, round: s.round, rid: s.rid, names: s.names, opts: { rounds: s.rounds } };
+  const o = { n: s.n, scores: [...s.scores], banked: [...s.banked], pot: s.pot, roll: s.roll, round: s.round, rid: s.rid, names: s.names, opts: { rounds: s.rounds }, hist: s.hist, salt: s.salt };   // hist: who banked what in EARLIER rounds; salt: the computer's own number
   return new Proxy(Object.freeze(o), { get(t, k) { if (typeof k === "string") reads.add(k); return t[k]; } });
 }
 const ask = (f, s, i) => !!f(view(s), i, trap);
 // seats: functions(state, me). Seat 0 = the computer tested. mode: answer = it may bank the same pot after the rival did.
 function play(seats, rounds, answer) {
-  const n = seats.length, s = { n, rounds, scores: Array(n).fill(0), rid: 0, names: seats.map((_, i) => "P" + i + "x" + randomInt(1e6)) };
+  const n = seats.length, s = { n, rounds, scores: Array(n).fill(0), rid: 0, hist: [], salt: randomInt(1e9), names: seats.map((_, i) => "P" + i + "x" + randomInt(1e6)) };
   for (s.round = 1; s.round <= rounds; s.round++) {
-    s.pot = 0; s.roll = 0; s.banked = Array(n).fill(false);
-    const bank = (i) => { s.scores[i] += s.pot; s.banked[i] = true; };
+    s.pot = 0; s.roll = 0; s.banked = Array(n).fill(false); const g = Array(n).fill(0);
+    const bank = (i) => { s.scores[i] += s.pot; s.banked[i] = true; g[i] = s.pot; };
     for (;;) {
       const a = d6(), b = d6(), t = a + b; s.roll++; s.rid++;
       if (s.roll <= 3) s.pot += t === 7 ? 70 : t;
       else if (t === 7) break;
       else s.pot = a === b ? s.pot * 2 : s.pot + t;
       if (s.roll >= 3) {
-        if (!s.banked[0] && ask(seats[0], s, 0)) bank(0);              // the computer speaks first, as on the site
+        const first = !s.banked[0] && ask(seats[0], s, 0);             // chosen before anybody else, shown to nobody yet
         const before = [...s.banked], want = [];
         for (let i = 1; i < n; i++) if (!s.banked[i] && ask(seats[i], s, i)) want.push(i);
-        want.forEach(bank);
+        if (first) bank(0); want.forEach(bank);
         if (answer && want.length && !s.banked[0] && ask(seats[0], s, 0)) bank(0);
       }
       if (s.banked.every(Boolean)) break;
     }
+    s.hist.push({ g });
   }
   const top = Math.max(...s.scores), w = s.scores.filter((x) => x === top).length;
   return { share: s.scores[0] === top ? 1 / w : 0, win: s.scores[0] === top && w === 1, tie: s.scores[0] === top && w > 1, all0: top === 0 };
@@ -43,8 +44,8 @@ function run(label, seats, rounds, answer, g = G) {
   const p = sh / g, e = 1.96 * Math.sqrt(Math.max(p * (1 - p), 1e-9) / g);
   console.log(`${label.padEnd(46)} won ${(100 * w / g).toFixed(1)}%  tied ${(100 * t / g).toFixed(1)}%  lost ${(100 * (g - w - t) / g).toFixed(1)}%  (share ${(100 * p).toFixed(1)} +-${(100 * e).toFixed(1)}; 0-0 games ${(100 * z / g).toFixed(1)}%)`);
 }
-if (part === "duel") for (const ans of [true, false]) {
-  console.log(ans ? "--- Expert as live: may bank the same pot after you do" : "--- same Expert, NOT allowed to react to your bank");
+if (part === "duel") for (const ans of [false]) {       // it used to run [true, false]: the old Expert could react to your bank
+  console.log("--- Expert, never asked again about a pot somebody banked");
   run("vs Hard", [exact, hard], 20, ans);
   for (const T of [100, 150, 200, 300, 500, 1000, 3000, 10000]) run("vs always bank at " + T, [exact, at(T)], 20, ans);
 }
@@ -53,15 +54,16 @@ if (part === "swap") {
   run("Hard (speaks first) vs Hard", [hard, hard], 20, false);
   run("Hard + may answer vs Hard", [hard, hard], 20, true);
   const copy = (base) => (s, me) => { const o = 1 - me; if (s.scores[me] > s.scores[o]) return s.banked[o] || false; return s.banked[o] ? s.scores[me] + s.pot > s.scores[o] : base(s, me); };
-  run("Expert (live) vs a person who copies when ahead", [exact, copy(hard)], 20, true);
-  run("Expert (no reacting) vs the same person", [exact, copy(hard)], 20, false);
+  run("Expert vs a person who copies when ahead", [exact, copy(hard)], 20, false);
   run("Hard vs the same person", [hard, copy(hard)], 20, false);
 }
 if (part === "many") for (let n = 3; n <= 8; n++) {
   const mix = [hard, POLICIES.medium, at(150), at(200), at(300), at(500), POLICIES.easy];
-  run(`${n} players (even ${(100 / n).toFixed(1)}%): Hard vs Mediums`, [exact, ...Array(n - 1).fill(POLICIES.medium)], 20, false);
-  run(`${n} players: Hard vs all bank at 200`, [exact, ...Array(n - 1).fill(at(200))], 20, false);
-  run(`${n} players: Hard vs all bank at 300`, [exact, ...Array(n - 1).fill(at(300))], 20, false);
-  run(`${n} players: Hard vs a mix`, [exact, ...mix.slice(0, n - 1)], 20, false);
+  for (const [who, f] of [["Expert", exact], ["Hard", hard]]) {
+    run(`${n} players (even ${(100 / n).toFixed(1)}%): ${who} vs Mediums`, [f, ...Array(n - 1).fill(POLICIES.medium)], 20, false);
+    run(`${n} players: ${who} vs all bank at 200`, [f, ...Array(n - 1).fill(at(200))], 20, false);
+    run(`${n} players: ${who} vs all bank at 300`, [f, ...Array(n - 1).fill(at(300))], 20, false);
+    run(`${n} players: ${who} vs a mix`, [f, ...mix.slice(0, n - 1)], 20, false);
+  }
 }
 console.log("fields read by the computers:", [...reads].join(", "));

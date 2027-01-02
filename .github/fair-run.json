@@ -1,7 +1,9 @@
 {
-  "what": "2-player table for the page, checked against the worst rival on the shipped grid (not counted games)",
-  "minutes": 46,
+  "what": "what a lower floor against a perfect 2-player rival would buy against somebody who never banks (not counted games)",
+  "minutes": 45,
   "jobs": [
-    { "name": "table-35-600", "py": "numpy", "run": "python tools/fair/duel-table.py 0.35,0.15 600 out/fair-duel.mjs out/fair-duel-cases.json 48" }
+    { "name": "floor-47", "py": "numpy", "run": "python tools/fair/duel-table.py 0.35,0.15 600 out/fair-duel.mjs out/cases.json 47" },
+    { "name": "floor-46", "py": "numpy", "run": "python tools/fair/duel-table.py 0.35,0.15 600 out/fair-duel.mjs out/cases.json 46" },
+    { "name": "floor-45", "py": "numpy", "run": "python tools/fair/duel-table.py 0.35,0.15 600 out/fair-duel.mjs out/cases.json 45" }
   ]
 }
