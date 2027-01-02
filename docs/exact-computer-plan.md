@@ -1,0 +1,82 @@
+# Exact Bank computer — plan
+
+> **Tim asked (2026-12-11):** "I'm really curious about AI skills in a online simple game and how they get so good. A while ago we worked on Bank AI and we made an evolution and whatnot that was alright but it seemed like it wasn't great and didn't get into the "perfect decision" range. Bank is a game that is maybe not amazing for a AI to be good at but maybe it is. We then went and tried to make a nural network I think and train it and I don't think I actually got thar far in making it good. I origonally reffered to the Dominion AI on the IOS app and whatnot becuase it seems actually perfect and is incredibly hard to beat in any way. We read the article written about how it was made and tried to recreate it but didn't get great results. I eventually kinda gave up. I then more recently just gave like a simple prompt that said improve the AI in all the games but don't really know what happened and don't think that was a great way to actually improve them. Now it's much later and we have a more talented Ai so I'm thinking that maybe we should relook at it again. what do you think about it?"
+> **Instruction:** none given to build. Project rule: new formulas/models → plan first, tell Tim before building. So: planning only.
+
+**Status:** NOTHING IS BUILT · Read first: The answer, What exists today, Phases.
+
+## Decided by Tim
+- (nothing yet)
+
+## The answer (one sentence)
+2-player Bank is small enough to **solve exactly** (backward induction on win probability, the method that solved Pig), so the top computer can play provably best moves at 2 players instead of guessing with a trained net; 3–8 players get a measured approximation built on that table, shipped only if the arena says it's stronger.
+
+## Blockers / deciding constraint
+- **Luck caps the visible gain.** Bank is mostly dice. Perfect play will beat today's Hard by a few points of win share, not crush it (*reasoned*; to be measured). Tim should hear this before we build, so "perfect" isn't read as "unbeatable".
+- **Timing of decisions:** computers decide right after each roll, *before* a human can react (js/engine.mjs `computersDecide`). So against a human the computer is effectively the first mover; the solver must use maximin (my move first, then the worst reply), not a simultaneous-move equilibrium.
+
+## What the evidence says
+- Risk-neutral expected points never say "bank" (from roll 4 the next pot averages pot + 4.67), so a points maximiser rolls forever; only **win probability** gives sane play · *derived* · `origin/ai-strength:docs/ai-strength.md`.
+- 2-player Pig was solved exactly by value iteration on win probability · *documented* · Neller & Presser, "Optimal Play of the Dice Game Pig", UMAP Journal 2004.
+- Temple Gates' Dominion AI = neural net trained by self-play with TD learning, needed because Dominion has 500+ cards and a huge state · *documented* · templegatesgames.com/dominion-ai (notes in `AI & Machine Learning/Bank_Pro_AI/bank-ai-v2-mcts/NOTES.md`). Bank doesn't need that machinery: its state is a handful of numbers.
+- No published Bank solver found (one web search, 2026-12-11) · *searched*.
+- Today's strength · *measured 2026-10-27, docs/levels.md*: 1 Hard among Medium wins 55.0% at 2p, 33.5% at 4p, 11.3% at 8p (fair 50 / 25 / 12.5). Hard at 2p is a hand-tuned threshold rule (`HARD` in js/bots.mjs), at 3–8p the v1 PPO net + exact last round.
+- Arena noise floor · *measured 2026-12-01, ai-strength branch*: old vs old 2p 51.5% [47.5, 55.5] over 600 games. So a few-point gain needs **≥ 20 000 games** per size to show (95% interval ≈ ±0.7 pt).
+
+## What exists today
+- Rules engine `js/engine.mjs` (pure). Rolls 1–3: 7 → +70, else +sum; from roll 4: 7 busts, doubles double the pot, else +sum. Bank any time after the first roll (option `early:false` = not before roll 3). Ties = shared win.
+- Computers `js/bots.mjs`: one question after each roll, "bank now?" (`decide(s, me, rng)`). Levels easy / medium / hard / tutor; `finalRound()` is already exact for the last round.
+- Branch `ai-strength` (7bed533, not merged): `tests/arena.mjs` (seeded, seats rotated, 95% interval) + frozen `tests/baseline-ai.mjs` (= bots.mjs at 1cc560d) + `docs/ai-strength.md`. Phase 0 merges these.
+- Separate, older attempts (not touched by this plan): `bank_ai_project` (Q-learning trainer site), `AI & Machine Learning/Bank_Pro_AI` (PPO net = today's Medium; v2 MCTS plan).
+
+## How the exact solver works (2 players)
+- **State:** rounds left after this one, my score − rival's score (D), pot, roll number (1, 2, 3 or "4+"), who is still in (both / only me / only rival).
+- **Between rounds:** V[left][D] = my chance to win the game from the start of a round. After the last round: 1 if D > 0, ½ if tie, 0 if behind.
+- **Inside a round, at fixed D:** the pot only ever grows until a bust, so values are computed from the biggest pot downward with no iteration (pots above a cap, e.g. 4000, are treated as "bank").
+  - Only me in: best of bank (V[next][D+pot]) and roll (1/6 bust → V[next][D], else the new pot).
+  - Only rival in: rival picks whichever is worse for me.
+  - Both in: I choose first, rival replies knowing my choice (maximin). Both banking gives D unchanged.
+- **Shipping:** the only big table is V[left][D] for left 0–19 and D clamped to about ±4000 → ~20 × 8000 numbers; quantised and maybe stored at D step 2 with interpolation, budget **≤ 150 KB gzipped** (`js/exact-table.mjs`, lazy-loaded only when an Expert seat exists). At each decision the computer solves the current round live for its own D (≈ 100 k simple operations, instant on a phone).
+- **Game length:** V depends on rounds left, not total, so one table serves 5/10/15/20-round games. `early:false` needs its own in-round rule (bank disallowed on rolls 1–2), not a second table.
+- Offline builder `tools/solve-exact.mjs` (node) writes the table; deterministic, re-runnable.
+
+## Options
+| Option | What it is | Cost (effort, $, risk) | How it fails |
+|---|---|---|---|
+| A | Exact 2-player solver (above) | ~1 builder session, $0, low risk (new level, old ones untouched) | Gain too small to notice; table too big for phones (mitigated by D step / quantising) |
+| B | 3–8 players: per-decision search using the exact table as the judge (e.g. "me vs the strongest rival still able to beat me"), plus short rollouts with others playing Hard | 1–2 sessions, $0, medium risk | It's an approximation; may measure no better than today's net (then not shipped) |
+| C | Retrain a bigger neural net / AlphaZero-style self-play (the Dominion route) | Days, $0 but laptop-heavy, high risk | Same as before: noisy dice make it plateau below exact play; can't prove optimality |
+| D | Keep tuning the threshold rule | Small | Already plateaued (one-step rollout measured no better, bots.mjs comment) |
+
+## Recommendation (ranked)
+1. If only one thing is built, build **A**: it is the only option that can honestly be called *perfect* (at 2 players), and it doubles as ground truth to grade every other computer.
+2. Then **B**, shipped only if the arena shows a significant gain over today's Hard at that table size; otherwise those sizes keep today's Hard and the report says so.
+3. Not **C**: Bank is the wrong shape for it (see evidence).
+
+## Deliberately NOT planned
+- ~~A "chance to win" meter or coach hints from the table~~ · would be a new feature on screen; Tim's call, not part of this ask. Easy to add later since the table gives it for free.
+- ~~Changing Easy / Medium / Hard~~ · players are used to them; the solver adds a level instead (see question a).
+- ~~Touching bank_ai_project or Bank_Pro_AI~~ · separate projects.
+- ~~Other games~~ · this is the template; each game needs its own "solve vs search vs learn" choice later.
+
+## How this could be wrong
+- "Maximin is right vs humans" → check: exact vs Hard with the exact seat forced to decide first vs simultaneously; both must beat Hard.
+- "The table is exact" → check: two exact seats self-play 20 000 games from chosen states; simulated win rate must match the table's predicted V within the 95% interval. Plus a brute-force check on a tiny game (1 round, small pot cap) by plain recursion.
+- "Last-round logic agrees" → existing `finalRound()` decisions must never contradict the solver where finalRound decides.
+- "Phones can carry it" → table size check + decision time measured in WebKit at 393 px (< 20 ms per decision).
+- "It beats Hard" → arena, ≥ 20 000 games, 2p, 5/10/20 rounds; must be above 50% with the interval clear of 50.
+
+## Phases (each ships on its own)
+0. Merge `ai-strength` (arena + frozen baseline) into main: done when `node tests/arena.mjs base base 2000 20 2` runs on main.
+1. Solver + table + "Expert" 2-player level: done when the brute-force tiny-game test, the self-play-matches-table test and the arena (≥ 20 000 games, interval above 50%) all pass; table ≤ 150 KB gz; 393 px + laptop screenshots of the level picker; docs/levels.md row added. Push + live.
+2. 3–8 players (option B): done when the arena shows a significant gain at a size; ship per size that passes, keep Hard's play at sizes that don't. Report the numbers either way.
+
+## Questions for Tim
+a. Add the exact computer as a **new top level** (e.g. "Expert") and keep Easy/Medium/Hard as they are? · recommended: yes (nothing changes for anyone who doesn't pick it; the name is his).
+b. OK to build Phase 0 + 1 now? · recommended: yes ($0, new level only, old computers untouched).
+c. Afterwards, use the same "can it be solved exactly?" test on the other games whose computers didn't improve in the 12-01 wave (Cribbage, Dominion, Clue, Risk, …)? · recommended: yes, one game at a time, after Bank shows the method works.
+
+## Sources
+- Neller, T. & Presser, C., "Optimal Play of the Dice Game Pig", The UMAP Journal 25(1), 2004.
+- https://www.templegatesgames.com/dominion-ai/ (summarised in Bank_Pro_AI NOTES.md)
+- Bank `origin/ai-strength:docs/ai-strength.md` (12-01 wave notes, arena noise numbers)
