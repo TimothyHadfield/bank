@@ -46,7 +46,7 @@ def main():
     while (el := (time.time() - t0) / 60) < minutes:
         f = el / minutes
         for g in opt.param_groups: g["lr"] = 1e-3 * (1 - f) + 3e-5
-        ent = 0.01 * (1 - f) ** 2 + 0.0003
+        ent = (0.01 * (1 - f) ** 2 + 0.0003) * float(os.environ.get("ENT", 1))
         old = pool[torch.randint(0, len(pool), ()).item()]; rec = []
         with torch.no_grad():
             for _ in range(H):

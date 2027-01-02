@@ -1,11 +1,13 @@
 {
-  "what": "choosing runs for the 2-player play, second pass, and a short trial of the trainer (not counted games)",
-  "minutes": 60,
+  "what": "2-player play: opening rule per game length; training runs for 3-8 players (not counted games)",
+  "minutes": 190,
   "jobs": [
-    { "name": "pick-0-15", "py": "numpy", "run": "python tools/lean-pick.py out/duel.npz 0 0.15" },
-    { "name": "pick-35-15", "py": "numpy", "run": "python tools/lean-pick.py out/duel.npz 0.35 0.15" },
-    { "name": "pick-50-15", "py": "numpy", "run": "python tools/lean-pick.py out/duel.npz 0.5 0.15" },
-    { "name": "pick-70-15", "py": "numpy", "run": "python tools/lean-pick.py out/duel.npz 0.7 0.15" },
-    { "name": "trial", "py": "numpy torch --extra-index-url https://download.pytorch.org/whl/cpu", "run": "LOG=30 python tools/fair/train.py out 6 1" }
+    { "name": "open-20-15", "py": "numpy", "run": "python tools/lean-pick.py out/duel.npz 0.2 0.15" },
+    { "name": "open-35-15", "py": "numpy", "run": "python tools/lean-pick.py out/duel.npz 0.35 0.15" },
+    { "name": "open-50-15", "py": "numpy", "run": "python tools/lean-pick.py out/duel.npz 0.5 0.15" },
+    { "name": "train-a", "py": "numpy torch --extra-index-url https://download.pytorch.org/whl/cpu", "run": "LOG=600 python tools/fair/train.py out 165 101 0.3" },
+    { "name": "train-b", "py": "numpy torch --extra-index-url https://download.pytorch.org/whl/cpu", "run": "LOG=600 python tools/fair/train.py out 165 102 0.15" },
+    { "name": "train-c", "py": "numpy torch --extra-index-url https://download.pytorch.org/whl/cpu", "run": "LOG=600 python tools/fair/train.py out 165 103 0.5" },
+    { "name": "train-d", "py": "numpy torch --extra-index-url https://download.pytorch.org/whl/cpu", "run": "LOG=600 ENT=4 python tools/fair/train.py out 165 104 0.3" }
   ]
 }

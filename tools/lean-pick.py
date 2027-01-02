@@ -85,29 +85,32 @@ def evaluate(bank, solo, T, q, rival, rounds=N):
     return np.array(vals)
 
 
-def tune(bank, solo, V, T, floor):
-    """Opening chances: the most that keeps the worst rival's hold on me at `floor` or better at 5, 10, 15 and 20 rounds."""
-    q = np.zeros(N); cost = np.maximum(2 / 3 * (0.5 - V[:N, DM - 7]), 1e-4)       # V here is the unleaned value
-    for lo, hi in ((0, 5), (5, 10), (10, 15), (15, 20)):
-        a, b = 0.0, 1.0
-        for i in range(7):
-            m = b if i == 0 else (a + b) / 2
-            q[lo:hi] = np.minimum(1, m * (cost[hi - 1] / cost[lo:hi]) ** 2)
-            if 100 * evaluate(bank, solo, T, q, None, hi)[hi][DM] >= floor: a = m
-            else: b = m
-            if a == 1: break
-        q[lo:hi] = np.minimum(1, a * (cost[hi - 1] / cost[lo:hi]) ** 2)
-    return q
+LENGTHS = (5, 10, 15, 20)
+
+
+def opening(R, x):
+    """Opening chances by rounds left: for the first x rounds of an R-round game (being behind costs least early on)."""
+    q = np.zeros(N); j = np.arange(R); q[R - 1 - j] = np.clip(x - j, 0, 1); return q
+
+
+def tune(bank, solo, T, floor, R):
+    """For how many rounds (fractions count) the opening rule can run while the worst rival holds me at `floor` or better."""
+    a, b = 0.0, float(R)
+    for i in range(11):
+        m = b if i == 0 else (a + b) / 2
+        if 100 * evaluate(bank, solo, T, opening(R, m), None, R)[R][DM] >= floor: a = m
+        else: b = m
+        if a == R: break
+    return a
 
 
 RIVALS = dict([("worst", None)] + [(str(t), de.fixed(t)) for t in (50, 100, 150, 200, 300, 500, 1000)] + [("never", de.fixed(10 ** 9)), ("copier", de.copier(200)), ("smart200", de.smart(200))])
 
 
 def job(a):
-    path, T, floor = a; z = np.load(path)
-    q = tune(z["bank"], z["solo"], z["V0"], T, floor) if T else np.zeros(N)
-    out = [(n, [100 * v[r][DM] for r in (5, 10, 15, 20)]) for n, rv in RIVALS.items() for v in [evaluate(z["bank"], z["solo"], T or 9 ** 9, q, rv)]]
-    return T, q, out
+    path, T, floor, R = a; z = np.load(path)
+    x = tune(z["bank"], z["solo"], T, floor, R) if T else 0.0
+    return T, R, x, [(n, 100 * evaluate(z["bank"], z["solo"], T or 9 ** 9, opening(R, x), rv, R)[R][DM]) for n, rv in RIVALS.items()]
 
 
 if __name__ == "__main__":
@@ -116,9 +119,9 @@ if __name__ == "__main__":
     tmp = path + ".tmp.npz"; np.savez(tmp, V0=V0, bank=bank, solo=solo)
     print(f"solved lean {lean} riders {riders}, {time.time() - t:.0f}s", flush=True); qs = {}
     with ProcessPoolExecutor(int(os.environ.get("PROCS", 4))) as ex:
-        for T, q, out in ex.map(job, [(tmp, T, floor) for T in (0, 400, 600, 900)]):
-            qs[f"q{T}"] = q
-            print(f"open at {T or '-'}: " + "  ".join(f"{n} " + "/".join(f"{x:.1f}" for x in v) for n, v in out) + "\n   q by rounds left: " + " ".join(f"{x:.2f}" for x in q), flush=True)
+        for T, R, x, out in ex.map(job, [(tmp, T, floor, R) for T in (0, 200, 300, 400, 600) for R in LENGTHS]):
+            qs[f"x{T}_{R}"] = x
+            print(f"open at {T or '-'}, {R} rounds: for {x:.2f} rounds: " + "  ".join(f"{n} {v:.1f}" for n, v in out), flush=True)
     os.remove(tmp)
     np.savez_compressed(path, V0=V0, V=V, bank=(bank * 255).round().astype(np.uint8), solo=solo, lean=lean, riders=riders, **qs)
     print(f"total {time.time() - t:.0f}s")
