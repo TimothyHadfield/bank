@@ -17,7 +17,7 @@ function dense({ n, k, w, b }, x, relu) {
 }
 const sq = (x) => [Math.sign(x), Math.tanh(x / 30), Math.tanh(x / 150), Math.tanh(x / 600)];
 
-/** What the network looks at: [my view of the table, one list per rival] (the same as tools/fair/table.py `inputs`). */
+/** What the network looks at: [my view of the table, one list per rival]; the network reads each rival's list together with my own view (the same as tools/fair/table.py `inputs`). */
 export function inputs(s, me) {
   const my = s.scores[me], pot = s.pot, left = s.opts.rounds - s.round, played = s.round - 1, rivals = [];
   let best = -Infinity, still = 0;
@@ -28,16 +28,21 @@ export function inputs(s, me) {
     if (i === me) continue;
     let nb = 0, lg = 0;
     for (const h of s.hist) if (h.g[i] > 0) { nb++; lg += Math.log(h.g[i]); }
-    rivals.push([...sq(my - s.scores[i]), ...sq(my + pot - s.scores[i]), ...sq(my - s.scores[i] - pot), +!s.banked[i], nb / Math.max(1, played), lg / Math.max(1, nb) / 7, played / 20, ...own]);
+    rivals.push([...sq(my - s.scores[i]), ...sq(my + pot - s.scores[i]), ...sq(my - s.scores[i] - pot), +!s.banked[i], nb / Math.max(1, played), lg / Math.max(1, nb) / 7, played / 20]);
   }
   return [own, rivals];
 }
 
 /** The network's chance to bank. */
 export function netChance(s, me) {
-  const [own, rivals] = inputs(s, me), h = L.r2.n, sum = new Float64Array(h), top = new Float64Array(h);
-  for (const r of rivals) { const y = dense(L.r2, dense(L.r1, r, true), true); for (let i = 0; i < h; i++) { sum[i] += y[i] / 4; if (y[i] > top[i]) top[i] = y[i]; } }
-  return 1 / (1 + Math.exp(-dense(L.pi, dense(L.h2, dense(L.h1, [...sum, ...top, ...own], true), true), false)[0]));
+  const [own, rivals] = inputs(s, me), { r1, r2 } = L, h = r2.n, o = own.length, k = r1.k - o, all = new Float64Array(2 * h + o), base = new Float64Array(r1.n), x = new Float64Array(r1.n);
+  for (let j = 0; j < r1.n; j++) { let t = r1.b[j]; for (let i = 0, a = j * r1.k + k; i < o; i++) t += r1.w[a + i] * own[i]; base[j] = t; }   // my own view is the same for every rival
+  for (const r of rivals) {
+    for (let j = 0; j < r1.n; j++) { let t = base[j]; for (let i = 0, a = j * r1.k; i < k; i++) t += r1.w[a + i] * r[i]; x[j] = t > 0 ? t : 0; }
+    for (let j = 0; j < h; j++) { let t = r2.b[j]; for (let i = 0, a = j * r2.k; i < r2.k; i++) t += r2.w[a + i] * x[i]; if (t > 0) { all[j] += t / 4; if (t > all[h + j]) all[h + j] = t; } }
+  }
+  all.set(own, 2 * h);
+  return 1 / (1 + Math.exp(-dense(L.pi, dense(L.h2, dense(L.h1, all, true), true), false)[0]));
 }
 
 /** 2 players, nobody has banked all game: the biggest pot the rival let a 7 take in an EARLIER round (0 = none yet). */
