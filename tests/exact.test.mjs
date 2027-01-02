@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { solveWorst } from "../tools/solve-worst.mjs";
-import { brute } from "./brute.mjs";
+import { brute, bruteLevel } from "./brute.mjs";
 import { setup, apply, game } from "../js/engine.mjs";
 import { decide, POLICIES } from "../js/bots.mjs";
 import { rollOn } from "../js/exact.mjs";
@@ -23,6 +23,24 @@ test("the worst-case solver agrees with brute force over the real engine on a sm
         assert.ok(Math.abs(V[D + M] - b) < 1e-9, `rounds=${rounds} reply=${reply} early=${early} D=${D}: solver ${V[D + M]} brute ${b}`);
       }
     }
+});
+
+// The player itself, not the solver's own choices: js/exact.mjs decides, the rival does whatever is worst for it.
+const shipped = (rounds) => (left, rivalBanked, D, roll, pot) => decide({ n: 2, round: rounds - left, roll, pot, opts: { rounds }, scores: [5000 + D, 5000], banked: [false, rivalBanked], levels: ["exact", ""] }, 0);
+
+test("the shipped player holds at least half from level and everything from ahead, against the worst rival", () => {
+  const rounds = 20, M = 60, V = solveWorst({ rounds, M, PM: 200, reply: true, policy: shipped(rounds) });
+  for (let k = 1; k <= rounds; k++) {
+    assert.ok(V[k][M] >= 0.5 - 1e-9, `${k} rounds, level: ${V[k][M]}`);
+    for (let D = 1; D <= M; D++) assert.ok(V[k][M + D] >= 1 - 1e-9, `${k} rounds, ${D} ahead: ${V[k][M + D]}`);
+  }
+});
+
+test("the same through the real engine, its answers to a bank included, on a small game", () => {
+  for (const D of [0, 1, 40]) {
+    const v = bruteLevel({ level: "exact", rounds: 2, cap: 5, faces: [1, 3, 6], D });
+    assert.ok(v >= (D ? 1 : 0.5) - 1e-9, `${D} ahead: ${v}`);
+  }
 });
 
 test("exact: answers a bank on the same pot when that keeps it ahead or level counts as not enough", () => {
@@ -47,8 +65,12 @@ test("the other levels still can't answer a bank, and the level is refused until
   delete POLICIES.exact;
   try {
     assert.equal(setup(2, {}, () => 0, seats("exact")).levels[0], "medium");
+    // online rooms give the level only as an option (js/app.mjs createRoom), never on the seat
+    for (const level of ["exact", "nonsense"]) assert.equal(setup(2, { level }, () => 0, seats()).levels[0], "medium", `option ${level}`);
+    assert.equal(setup(2, { level: "hard" }, () => 0, seats()).levels[0], "hard");
     assert.equal(typeof decide(at({ levels: ["exact", "medium"] }), 0), "boolean", "a saved game still plays");
   } finally { POLICIES.exact = keep; }
+  assert.equal(setup(2, { level: "exact" }, () => 0, seats()).levels[0], "exact", "loaded: the option works");
 });
 
 test("exact never banks first unless it is behind, and never loses a lead", () => {

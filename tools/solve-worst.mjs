@@ -23,8 +23,14 @@ export function outcomes(r, faces = [1, 2, 3, 4, 5, 6]) {
 const BUST_ONLY = { bust: 1, dbl: 0, adds: [] };
 
 /** One round: Vn[D+M] = value once this round is over -> the value at its start, same indexing. */
-function solveRound(Vn, { M, PM, reply, early = true, faces, maxRolls = 0, bound = "lo" }) {
+function solveRound(Vn, { M, PM, reply, early = true, faces, maxRolls = 0, bound = "lo", policy = null, left = 0 }) {
   const W = 2 * M + 1, hi = bound === "hi";
+  // policy(left, rivalBanked, D, roll, pot) fixes the computer's side to a given player; the rival still takes the worst for it.
+  // Only the lower bound exists then, and everything past the cutoff is asked of that player too.
+  if (policy && (hi || !reply || maxRolls)) throw new Error("a fixed player needs reply, bound lo and no roll cap");
+  const says = (alone, D, r, P) => policy(left, alone, D, r, P);
+  // alone past the cutoff: bank if it says so; else one more roll (5 in 6), counted only if it then banks in front
+  const aloneFar = (D, r, P) => (says(true, D, r, P) ? vn(D + P) : D + P >= 0 && says(true, D, r + 1, P + 3) ? (5 / 6) * vn(D + P + 3) : 0);
   const vn = (D) => (D > M ? (hi ? 1 : Vn[W - 1]) : D < -M ? (hi ? Vn[0] : 0) : Vn[D + M]);
   // one player alone, D outside the table: the nearest row, or what that player can always do (bank now / after one more roll)
   const mine = (T, D, P, S, now) => (D > M ? (hi ? 1 : T[(W - 1) * S + P]) : D < -M ? (hi ? T[P] : now ? vn(D + P) : (5 / 6) * vn(D + P + 3)) : T[(D + M) * S + P]);
@@ -41,7 +47,8 @@ function solveRound(Vn, { M, PM, reply, early = true, faces, maxRolls = 0, bound
     //   computer alone: it can bank now. Rival alone: the rival can bank now.
     //   both in: the rival can wait and copy any bank (D stays), so never better than Vn[D]; the computer can wait and copy
     //   too (reply), or wait and roll exactly once more after a rival's bank (no reply: 5/6 of Vn[D]).
-    const beyond = (T, i, q) => (T === src.A ? (hi ? 1 : vn(i - M + q)) : T === src.R ? (hi ? vn(i - M - q) : 0) : hi || reply ? Vn[i] : (5 / 6) * Vn[i]);
+    const beyond = (T, i, q) => (policy && T === src.A ? aloneFar(i - M, r, q)
+      : policy && T === src.B ? (says(false, i - M, r, q) ? 0 : Math.min(Vn[i], aloneFar(i - M - q, r, q))) : T === src.A ? (hi ? 1 : vn(i - M + q)) : T === src.R ? (hi ? vn(i - M - q) : 0) : hi || reply ? Vn[i] : (5 / 6) * Vn[i]);
     const roll = (T, i, P, v0) => {                  // expected value of rolling on, D fixed
       let v = o.bust * v0;
       const at = (q) => (q > src.top ? beyond(T, i, q) : T[i * src.S + q]);
@@ -53,7 +60,7 @@ function solveRound(Vn, { M, PM, reply, early = true, faces, maxRolls = 0, bound
       const D = i - M;
       for (let P = top; P >= 1; P--) {
         const f = roll(src && src.A, i, P, Vn[i]), k = i * S + P;
-        F[k] = f; A[k] = can ? Math.max(vn(D + P), f) : f;
+        F[k] = f; A[k] = !can ? f : policy ? (says(true, D, r, P) ? vn(D + P) : f) : Math.max(vn(D + P), f);
         const g = roll(src && src.R, i, P, Vn[i]);
         R[k] = can ? Math.min(vn(D - P), g) : g;
       }
@@ -62,8 +69,8 @@ function solveRound(Vn, { M, PM, reply, early = true, faces, maxRolls = 0, bound
       const D = i - M;
       for (let P = top; P >= 1; P--) {
         let wait = roll(src && src.B, i, P, Vn[i]);
-        if (can) wait = Math.min(wait, mine(reply ? A : F, D - P, P, S, reply));
-        B[i * S + P] = can ? Math.max(wait, theirs(R, D + P, P, S)) : wait;
+        if (can) wait = Math.min(wait, policy && D - P < -M ? aloneFar(D - P, r, P) : mine(reply ? A : F, D - P, P, S, reply));
+        B[i * S + P] = !can ? wait : policy ? (says(false, D, r, P) ? theirs(R, D + P, P, S) : wait) : Math.max(wait, theirs(R, D + P, P, S));
       }
     }
     up = { A, R, B, S, top };
@@ -76,7 +83,7 @@ function solveRound(Vn, { M, PM, reply, early = true, faces, maxRolls = 0, bound
 /** V[left][D+M], left = rounds still to play. */
 export function solveWorst({ rounds, M, PM, ...cfg }) {
   const V = [Float64Array.from({ length: 2 * M + 1 }, (_, i) => (i > M ? 1 : i === M ? 0.5 : 0))];
-  for (let k = 1; k <= rounds; k++) V.push(solveRound(V[k - 1], { M, PM, ...cfg }));
+  for (let k = 1; k <= rounds; k++) V.push(solveRound(V[k - 1], { M, PM, left: k - 1, ...cfg }));
   return V;
 }
 

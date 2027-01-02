@@ -29,6 +29,9 @@ export function normOptions(o = {}) {
   return { rounds, early: o.early == null ? DEFAULT_OPTIONS.early : o.early !== false };
 }
 
+/** "exact" counts only once js/exact.mjs is loaded: without it the computer would quietly play as Hard. */
+const known = (level) => ["easy", "medium", "hard"].includes(level) || (level === "exact" && !!POLICIES.exact);
+
 /**
  * seats: [{ kind: "human"|"computer", name, level }]
  * options: { rounds, early }  early=false is the "no banking before roll 3 is done" house rule.
@@ -41,7 +44,7 @@ export function setup(n, options = {}, rng = Math.random, seats = []) {
     const s = seats[i] || {};
     kinds.push(s.kind === "computer" ? "computer" : "human");
     names.push(String(s.name || (s.kind === "computer" ? "Computer " + (i + 1) : "Player " + (i + 1))).slice(0, 18));
-    levels.push(["easy", "medium", "hard"].includes(s.level) || (s.level === "exact" && POLICIES.exact) ? s.level : (options.level || "medium"));
+    levels.push([s.level, options.level].find(known) || "medium");   // online rooms give the level only in the options
   }
   const first = Math.floor(rng() * n);
   return {

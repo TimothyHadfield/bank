@@ -40,3 +40,28 @@ export function brute({ rounds, cap, faces: FACES = [1, 3, 6], reply, early = tr
   }
   return first(s0);
 }
+
+/** The same small game with the computer's side played by the REAL engine and a real level (its answers to a bank included):
+ *  only the rival chooses, and takes the worst for the computer. The roll cap is not in the rules, so the rival may not use
+ *  it: no bank on the capped roll itself. */
+export function bruteLevel({ level, rounds, cap, faces, D = 0 }) {
+  const memo = new Map();
+  const s0 = setup(2, { rounds: 5 }, () => 0, [{ kind: "computer", name: "Ava", level }, { kind: "human" }]);
+  s0.opts.rounds = rounds; s0.scores = [Math.max(0, D), Math.max(0, -D)];
+  const rollOn = (s) => {
+    const list = s.roll >= cap ? [[3, 4]] : faces.flatMap((a) => faces.map((b) => [a, b]));
+    let v = 0;
+    for (const [a, b] of list) v += value(apply(copy(s), s.roller, { t: "roll" }, dice(a, b)));
+    return v / list.length;
+  };
+  function value(s) {
+    if (s.over) { const w = winners(s); return w.length === 2 ? 0.5 : w[0] === 0 ? 1 : 0; }
+    const key = [s.round, s.roll, s.pot, s.scores[0] - s.scores[1], s.banked[0] ? 1 : 0, s.banked[1] ? 1 : 0].join();
+    if (memo.has(key)) return memo.get(key);
+    let v = rollOn(s);
+    if (canBankNow(s) && !s.banked[1] && s.roll !== cap) v = Math.min(v, value(apply(copy(s), 1, { t: "bank", rid: s.rid })));
+    memo.set(key, v);
+    return v;
+  }
+  return value(s0);
+}

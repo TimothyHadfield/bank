@@ -8,8 +8,9 @@
 ## Checked against the code, 2027-01-01 (this section rules over the older text below)
 Built on branch `exact-computer`; **off and not live**. What the December plan got wrong or left out:
 - **Turn order.** After a roll the computer speaks first, then the person (the plan has this). What happens after the *person* banks depends on where you play, and the plan missed it: **offline** (`localAct` / `schedule` in js/app.mjs) the computer is not asked again and must roll at least once; **online** (js/online.js calls `game.bot`) it may bank the same pot.
+- **What "exact" covers:** level and ahead only, and only with one person against one computer. Behind it is the best play against a model, and with more players it is Hard.
 - **So perfect play is not a big table of close races.** Whoever is ahead can wait and copy every bank; the lead then never shrinks. Proof, when the computer may answer a bank (D = its lead): the computer waits; if the rival banks, it banks the same pot (D unchanged); if the round busts, D is unchanged. So D > 0 is a certain win and D = 0 is at least a tie. A rival who waits and copies does the same, so against a perfect rival D < 0 is a certain loss and level is worth exactly one half. Also: at level, if the rival banks first, one more roll puts the computer ahead 5 times in 6, and then it has won.
-- **"Luck caps the gain to a few points" is wrong** for the same reason: the edge comes from who has the last word, not from the dice.
+- **"Luck caps the gain to a few points" is wrong** for the same reason: the edge comes from having the last word AND knowing how to use it, not from the dice (figures under Results).
 - **Offline as it is today no computer can be made hard to beat**: a person who copies when ahead holds every lead, and each bank of theirs costs the computer a 1-in-6 bust. The level therefore needs to answer a bank; that is a small rule in js/engine.mjs for this level only (`answerBank`).
 - **Behind, "exact" says nothing** (every move loses to a perfect rival), so catching up is solved against a fixed model of an ordinary rival instead (`MODEL` in tools/solve-exact.mjs). That part is optimal against the model, not proved against everyone.
 - **Self-play can't check the table** (two exact seats tie every game). The checks are brute force over the real engine, and simulated games against the model and the perfect rival.
@@ -35,15 +36,26 @@ Built on branch `exact-computer`; **off and not live**. What the December plan g
 | random / easy / medium | 99.40% / 97.38% / 97.66% | 5,000 games each |
 
 - All six bars passed. Solved against simulated (20 000 games each): 96.66 / 96.68, 84.50 / 84.27, 66.78 / 66.62, 33.06 / 33.14 (all within 1 standard error).
-- For scale, not bars (5 000 games each, 20 rounds, turn order as offline today): Hard against Hard 49.94%; **today's Hard against `sharp` wins only 8.74%**; exact play that may *not* answer a bank gets 77.76% against Hard and 38.11% against `sharp`. So answering a bank is what makes the level hard to beat.
+- For scale, not bars (5 000 games each, 20 rounds, turn order as offline today): Hard against Hard 49.94%; **today's Hard against `sharp` wins only 8.74%**; exact play that may *not* answer a bank gets 77.76% against Hard and 38.11% against `sharp`.
+- **It takes both the right to answer and the exact play** (the auditor's figures, 1,500 games each, 20 rounds, against Hard; not rerun here): Hard with the right to answer a bank 47.2%, exact play without it 77.8%, both together 96.9%. A person who plays like Hard plus copying when ahead holds the level to 82.9%.
+- **Once it leads, a person can't win any more.** Against Hard it has taken that lead by the end of round 1 in 31% of games, round 3 in 63% and round 5 in 79% (auditor's figures). So many games are decided early and then played out: part of Tim's decision below.
+- **The shipped player is checked, not only the solver** (added after the audit, tests/exact.test.mjs): `exact()` decides for the computer, the rival takes whatever is worst for it, over 20 rounds with pots beyond the cutoff also put to `exact()`; at least 50% from level and 100% from 1 to 60 ahead. The same on a small game through the real engine, its answers to a bank included.
 - Solved against a perfect rival from 0-0 (`node tools/solve-worst.mjs 400 800`, true value between the two numbers). Allowed to answer a bank: exactly 50% at every length, 100% from any lead, 0% from behind, as the proof says. Not allowed (offline today), the best any computer could guarantee: 5 rounds 45.7-46.2%, 10 rounds 28.7-30.1%, 15 rounds 20.2-22.6%, 20 rounds 15.4-18.4%. "No banking before roll 3" changes none of these.
 - Table 7.7 KB gzipped. A decision takes under 1 ms in headless WebKit on the laptop (`node tests/exact-ui.mjs`); not timed on a real phone.
 
 ### What switching it on takes (not done, needs Tim)
-1. His yes to how it feels: ahead, it never banks first and copies each bank on the same pot, so its lead never shrinks; level, it lets him bank first and then rolls once more. A game where he never banks first ends 0-0.
+1. His yes to how it feels: ahead, it never banks first and copies each bank on the same pot, so its lead never shrinks; level, it lets him bank first and then rolls once more. A game where he never banks first ends 0-0. Once it leads he can't win that game any more.
 2. A name (proposal only: "Expert", like the other games), shown only with one person and one computer, since with more players it plays as Hard.
-3. In js/app.mjs: load `js/exact.mjs` before such a game starts (also when a saved or online game with that level is opened), a button in the level row, a `LEVEL_NAMES` entry and a stats rating. Add both files to the offline cache and raise `data-version`.
-4. A check in two-phone online play (not run).
+3. **Load `js/exact.mjs` (await it) before the engine sees the level.** `setup` turns "exact" into another level when the file isn't loaded (seat and option level both checked), and a game already saved as "exact" would play as Hard (`decide` in js/bots.mjs), so every way in needs it:
+   - **create:** before `newLocal` (start, Play again) and before `createRoom`; online passes the level only as `options.level`, and `setup` runs on the host at Start game.
+   - **join:** before `joinRoom` hands over a room: any phone can become the host later and then plays the computer's seat. The room's level is known only after joining, so load it for every join, or as soon as the first snapshot shows `options.level === "exact"`.
+   - **resume:** before a saved `bank:game` is continued at start-up, and before `o.resume()` for a room.
+   - If the file can't be loaded, say so and don't start the game; never carry on as Hard under this level's name.
+4. **The remembered level goes to Hard when the table isn't one person and one computer** (`settings.level`, a saved setup, Play again, and an online room whose open seats become computers): otherwise the screen and the stats name this level while Hard is playing.
+5. **Make an answered bank visible** (js/app.mjs `present`, the bank loop): both banks are shown in the same instant and the second message overwrites the first, so "You banked" is never seen. Needs a pause between the two, and a help line saying this level may answer a bank on the same pot (wording is Tim's).
+6. A `LEVEL_NAMES` entry (the seat badge reads `LEVEL_NAMES[...][0]` and would crash without one), a button in the level row, a stats rating next to the other three, both files in the offline cache, and a higher `data-version`.
+7. **Play 1v1 games through the real buttons** at 393 px and laptop width: person banks first, computer banks first, Skip, reload mid-round, and both roll-pace settings (Wait for me, Automatic).
+8. **One online room** with one person and one computer.
 
 ## Decided by Tim
 - (nothing yet)
