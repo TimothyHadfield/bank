@@ -47,7 +47,7 @@ test("the other levels still can't answer a bank, and the level is refused until
   delete POLICIES.exact;
   try {
     assert.equal(setup(2, {}, () => 0, seats("exact")).levels[0], "medium");
-    assert.equal(typeof decide(at({}), 0), "boolean", "a saved game still plays");
+    assert.equal(typeof decide(at({ levels: ["exact", "medium"] }), 0), "boolean", "a saved game still plays");
   } finally { POLICIES.exact = keep; }
 });
 
@@ -75,8 +75,11 @@ test("exact reads only what every player sees, and never touches the dice", () =
 });
 
 test("exact: online asks again through bot() and gets the same answer", () => {
-  const s = at({ scores: [100, 400], roller: 0, banked: [false, true] });
-  assert.equal(game.bot({ state: s }, 0).t === "bank", decide(s, 0));
+  for (const [scores, want] of [[[300, 370], "bank"], [[100, 220], "roll"]]) {      // the rival has just banked 120
+    const s = at({ scores, roller: 0, banked: [false, true] });
+    assert.equal(game.bot({ state: s }, 0).t, want);
+    assert.equal(decide(s, 0), want === "bank");
+  }
 });
 
 test("catching up: the last-round odds are right by hand", () => {

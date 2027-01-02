@@ -36,11 +36,17 @@ export function play(computer, who, { rounds = 20, seed = 1, seat = 0, start = 0
   const s = setup(2, { rounds: 20, early }, dice, seats);
   s.opts.rounds = rounds; s.levels[seat] = computer;
   s.scores[seat] = Math.max(0, start); s.scores[h] = Math.max(0, -start);
+  let ahead = start > 0;
   while (!s.over) {
+    if (computer === "exact" && s.roll === 0) {        // between rounds: a lead, once taken, must never go away
+      if (ahead && lead(s, seat) <= 0) throw new Error("exact lost a lead, seed " + seed);
+      ahead = lead(s, seat) > 0;
+    }
     if (!s.banked[h] && canBankNow(s) && ask(s, h, mind)) apply(s, h, { t: "bank", rid: s.rid }, mind);
     else apply(s, s.roller, { t: "roll" }, dice);
   }
   const d = lead(s, seat);
+  if (computer === "exact" && ahead && d <= 0) throw new Error("exact lost a lead, seed " + seed);
   return d > 0 ? 1 : d < 0 ? 0 : 0.5;
 }
 
