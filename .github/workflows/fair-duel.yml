@@ -1,0 +1,48 @@
+name: fair-duel
+# Runs the jobs listed in .github/fair-run.json (docs/fair-expert-plan.md). Starts when that file changes on the branch,
+# because a manual start only works for workflows that are already on main.
+on:
+  push:
+    branches: [fair-expert]
+    paths: [.github/fair-run.json]
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      jobs: ${{ steps.read.outputs.jobs }}
+      minutes: ${{ steps.read.outputs.minutes }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        run: |
+          echo "jobs=$(jq -c .jobs .github/fair-run.json)" >> "$GITHUB_OUTPUT"
+          echo "minutes=$(jq -c .minutes .github/fair-run.json)" >> "$GITHUB_OUTPUT"
+  work:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ fromJSON(needs.plan.outputs.minutes) }}
+    strategy:
+      fail-fast: false
+      max-parallel: 11
+      matrix:
+        job: ${{ fromJSON(needs.plan.outputs.jobs) }}
+    name: ${{ matrix.job.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - if: matrix.job.py
+        run: pip install ${{ matrix.job.py }}
+      - run: mkdir -p out && set -o pipefail && (${{ matrix.job.run }}) 2>&1 | tee out/log.txt
+        shell: bash
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.job.name }}
+          path: out
+          retention-days: 30

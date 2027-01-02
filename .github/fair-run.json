@@ -1,0 +1,13 @@
+{
+  "what": "choosing runs for the 2-player play (not counted games)",
+  "minutes": 40,
+  "jobs": [
+    { "name": "lean-0-15", "py": "numpy", "run": "python tools/lean-sweep.py out/duel.npz 0 0.15" },
+    { "name": "lean-20-15", "py": "numpy", "run": "python tools/lean-sweep.py out/duel.npz 0.2 0.15" },
+    { "name": "lean-20-40", "py": "numpy", "run": "python tools/lean-sweep.py out/duel.npz 0.2 0.4" },
+    { "name": "lean-35-15", "py": "numpy", "run": "python tools/lean-sweep.py out/duel.npz 0.35 0.15" },
+    { "name": "lean-35-40", "py": "numpy", "run": "python tools/lean-sweep.py out/duel.npz 0.35 0.4" },
+    { "name": "lean-50-15", "py": "numpy", "run": "python tools/lean-sweep.py out/duel.npz 0.5 0.15" },
+    { "name": "lean-50-40", "py": "numpy", "run": "python tools/lean-sweep.py out/duel.npz 0.5 0.4" }
+  ]
+}
