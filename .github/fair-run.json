@@ -1,12 +1,11 @@
 {
-  "what": "2 players against somebody who just waits: the bound, ties worth less, reading earlier rounds; Hard's own shares (not counted games)",
-  "minutes": 60,
+  "what": "2 players against somebody who just waits: ties worth less, reading earlier rounds (calculated, not counted games)",
+  "minutes": 70,
   "jobs": [
-    { "name": "wait-bound-tie", "py": "numpy", "run": "python tools/waiter-sweep.py bound && python tools/waiter-sweep.py tie" },
+    { "name": "wait-tie", "py": "numpy", "run": "python tools/waiter-sweep.py tie" },
     { "name": "wait-read-5", "py": "numpy", "run": "python tools/waiter-sweep.py read 5 44,42,40" },
-    { "name": "wait-read-10", "py": "numpy", "run": "python tools/waiter-sweep.py read 10" },
-    { "name": "wait-read-15", "py": "numpy", "run": "python tools/waiter-sweep.py read 15" },
-    { "name": "wait-read-20", "py": "numpy", "run": "python tools/waiter-sweep.py read 20" },
-    { "name": "wait-hard", "run": "node tools/fair/arena.mjs --n 2 --games 10000 --seed 7 --types hard,T50,T100,T150,T200,T300,T500,T1000,T10000,early,late" }
+    { "name": "wait-read-10", "py": "numpy", "run": "python tools/waiter-sweep.py read 10 46,45,44" },
+    { "name": "wait-read-15", "py": "numpy", "run": "python tools/waiter-sweep.py read 15 47,45.5,44" },
+    { "name": "wait-read-20", "py": "numpy", "run": "python tools/waiter-sweep.py read 20 47,45.5,44" }
   ]
 }

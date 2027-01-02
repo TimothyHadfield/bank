@@ -24,7 +24,7 @@ def evaluate(bank, solo, open_, X, rival, R, keep=False):
         A = np.empty((BIG, SIZE)); H = np.empty((BIG, SIZE)); W = np.empty((BIG, SIZE)); L = np.empty((BIG, 2))
         at = lambda d: v0[I(d)]
         for P in range(BIG - 1, 0, -1):
-            p = bank[left][min(P, PM)].astype(float)
+            p = bank[left][min(P, PM)] / 255.0                                   # stored as 0..255
             if not keep: p[DM] = open_(left, P, 0)
             hb, mb = at(D - P), at(D + P)
             if P > PM:
