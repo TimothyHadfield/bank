@@ -5,6 +5,11 @@
 
 **Way:** `tools/fair/league.py` trains on from b with a learning rival (and his earlier selves) in one seat of half or more of the tables, the rest the crowd and itself. Three runs (`.github/fair-run.json`): a = the rival starts as the old counter; b = he starts from scratch three times; c = more of those tables, twice from scratch.
 
+**Running:** 53316516977 (`league-a`, `-b`, `-c`, 150 min each; `live-counter-202`, `-203`), started 15:19 UTC, about 10 job-hours, done about 17:55 UTC. Then, about 8 more:
+1. `gh run download 53316516977`; put the nets in `tools/fair/nets/` (`la.pt`, `lb.pt`, `lc.pt`, `counter-live-202.pt`, `-203.pt`), `export.py` each league net to a `.mjs`.
+2. Choosing run, one job per net: `UPDATES=450 train.py out 60 211 --beat X.pt`, `versus.py X.pt 4 7 out/net.pt`, and the arena with the net as js/fair-net.mjs, `FAIR_LIVE` = a second checkout of main, `--against live --types hard,mix --games 3000 --seed 7`.
+3. Freeze the chosen net in js/fair-net.mjs and tests/fair-net-cases.json (`npm test`), then the three fresh counters, `versus.py ... 5 401` for all six, and the arena cells of bars 2 and 3 (`--hero chaser --types exact` and `--types chaser`).
+
 **Bars, committed before any of these runs:**
 1. **Progress.** Three FRESH counters (seeds 201, 202, 203) of the new player and three of the live one, same 900 updates, measured with `versus.py` (average of 5/10/15/20 rounds, games not used in training). At 3 players the new player's BEST counter must get less than the live player's WORST one, and their averages must lie at least 1.0 point apart. At 5 players the average must be lower too.
 2. **Nothing lost.** Against all Hard and against the mixed tables, 3-8 players, 5/10/15/20 rounds, 20,000 games a cell, seed 20270103, new and live in the same seat on the same dice: no cell where the whole 95% range of new minus live lies below -2 points, and for no table size an average of its 8 cells whose whole range lies below -1. Two players are untouched (solved table).
