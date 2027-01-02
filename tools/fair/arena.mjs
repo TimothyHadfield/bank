@@ -82,7 +82,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       const c = done.filter((r) => r.n === n && r.rounds === rounds).sort((a, b) => types.indexOf(a.type) - types.indexOf(b.type)); if (!c.length) continue;
       const v = c.filter((r) => r.type !== "exact"), m = v.reduce((t, r) => t + r.diff, 0) / v.length, se = Math.sqrt(v.reduce((t, r) => t + r.diffSe ** 2, 0)) / v.length;
       const low = v.filter((r) => r.share + 1.96 * r.se < 1 / n).map((r) => r.type);
-      console.log(`${n}p ${rounds}r even ${p(1 / n)}: over Hard ${p(m)} +-${p(1.96 * se)}; below even: ${low.join(" ") || "none"} | ` + c.map((r) => `${r.type} ${p(r.share)}(${p(r.hard)})`).join(" "));
+      const worse = v.filter((r) => /^(T\d+|early|late)$/.test(r.type) && r.diff + 1.96 * r.diffSe < -0.02).map((r) => r.type);          // bar 8
+      console.log(`${n}p ${rounds}r even ${p(1 / n)}: over Hard ${p(m)} +-${p(1.96 * se)}; below even: ${low.join(" ") || "none"}; clearly worse than Hard: ${worse.join(" ") || "none"} | ` + c.map((r) => `${r.type} ${p(r.share)}(${p(r.hard)})`).join(" "));
     }
   }
 }

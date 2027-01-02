@@ -7,10 +7,12 @@
 
 **Run so far (choosing runs, no counted game):** 53277728693 and 53279861833 (2-player lean, trainer trial), 53280746911 (opening rule per length = `open-*`; training = `train-a` to `train-d`, 165 min each, started 09:45 UTC), 53282113845 (2-player table), 53283435311 (lower floors). About 14 of 30 job-hours once training ends.
 
-**2 players, done:** lean 0.35, riders 0.15, opening from a pot of 600 for the first 2.0 / 4.1 / 5.6 / 6.1 rounds. Exact shares of the SHIPPED grid at 5/10/15/20 rounds: worst possible rival 48.0 everywhere; 50: 73/75/81/85; 100: 75/73/76/79; 200: 73/74/73/74; 300: 70/74/73/72; 500: 61/67/70/71; 1000: 55/58/60/63; never banks: 59/68/72/74 (the rest are 0-0 ties, it can't lose those). The solver agrees with a plain recursion within 1e-15 (`tests/fair-brute.py`).
-**Open choice (not taken):** a floor of 47 instead of 48 lifts "never banks" to 62/73/81/84, 46 to 65/77/86/91, 45 to 67/79/88/92; it costs against "always 500" (20 rounds: 70.5, 68.8, 64.5, 62.4). Hard beats "always 10,000" more often than Expert does (89 against 70 in a small uncounted look).
+**2 players, done:** lean 0.35, riders 0.15, opening from a pot of 600 for the first 2.57 / 6.06 / 9.16 / 11.26 rounds. Exact shares of the SHIPPED grid at 5/10/15/20 rounds (even = 50): worst possible rival 47.0 everywhere; always 50: 73/75/81/85; 100: 75/73/76/79; 200: 73/74/73/74; 300: 70/74/73/72; 500: 60/64/67/69; 1000: 53/55/57/59; never banks: 62/73/81/84 (the rest are 0-0 ties, it can't lose those). The solver agrees with a plain recursion within 1e-15 (`tests/fair-brute.py`).
+**Floor chosen: 47%** (the lead, 2027-01-02, before any counted game; file from run 53283435311, job `floor-47`). The others: 48 gives "never banks" 59/68/72/74, 46 gives 65/77/86/91, 45 gives 67/79/88/92, and each step down costs against "always 500" (20 rounds: 70.5, 68.8, 64.5, 62.4).
 
 **Checked on this branch (2027-01-02, with the trial network):** `npm test` 28 pass; `tests/same-as-ref.mjs origin/main 20` all the same; `tests/expert-ui.mjs` all pass at phone and laptop size; `tests/expert-online.mjs` all pass on the emulators.
+
+**Rivals who wait for 10,000, 3-8 players:** runs `train-a` to `train-d` already meet fixed pots of 50 to 10,000. `train-e` (seed 105, 130 min, same workflow, started 10:45 UTC) meets far more of those who wait for 1,000 to 10,000. It joins the choice in step 1 as `e.pt`; a net that is clearly worse than Hard against a simple fixed player (bar 8) is passed over.
 
 **js/fair-net.mjs is still the 6-minute TRIAL network.** Next steps, in order:
 1. When 53280746911 is done, put the four `net.pt` in `tools/fair/nets/a.pt` to `d.pt`, commit, and let one job each run `export.py` on its net and then `arena.mjs --n 3,4,5,6,7,8 --rounds 5,20 --games 1500 --seed 7`. Choose the net with the highest average of "over Hard", among those with the fewest cells below even. Note the minutes a cell takes: the counted run must fit in the 30 hours.
@@ -84,12 +86,13 @@ Fair 2-player play from level, share at 5 / 10 rounds. "Lean" = how far the play
 
 ## Bars (set before any counted game)
 1. Solver = brute force on a small game, within 1e-9.
-2. 2 players: worst-rival share from level at least 48% at 5, 10, 15 and 20 rounds, for the shipped grid.
+2. 2 players: worst-rival share from level at least **47%** at 5, 10, 15 and 20 rounds, for the shipped grid. (Was 48%. Lowered by the lead on 2027-01-02, before any counted game, after seeing the exact figures under "2 players": people play far from perfectly, and the point buys 84% instead of 74% against somebody who never banks, 20 rounds.)
 3. Each table size 2-8 and length 5/10/15/20: better than Hard in the same seats overall, 95% range clear of zero; not worse than an even share against any opponent type tested (Easy, Medium, Hard, fixed pots 100 to 10,000, copiers, early and late bankers, itself, mixes). Start at 20,000 games a cell, seed 20270102, same dice for Expert and Hard; raise the count if the range is too wide.
 4. A searcher that tries to beat it: report the worst type found per size.
 5. Sizes that miss keep Hard and are reported.
 6. Fairness: a computer's choice is identical whether or not the person banks on that pot; the seal never reaches the page or the room before it opens. Each new test is first seen failing on a planted fault.
 7. Headline rechecked with tools/check/outside-sim.mjs.
+8. (Asked for by the lead on 2027-01-02, before any counted game.) **Not clearly worse than Hard against any simple fixed player**: always banks at 50, 100, 150, 200, 300, 500, 1000 or 10,000, early, late. Clearly worse = the whole 95% range of the paired difference Expert minus Hard lies below -2 points. At 3-8 players a miss counts like a miss of bar 3. At 2 players it is measured and reported the same way but doesn't switch the size off: a miss against always-10,000 is expected there and follows from the chosen 47% floor (uncounted look at the 48% version: Expert 70%, Hard 89%).
 
 ### The counted run, fixed before it starts
 - `node tools/fair/arena.mjs --games 20000 --seed 20270102`, all sizes 2-8, lengths 5/10/15/20, one cell per rival type. 19 types, every other seat the same type except `mix`: itself, mix (a new random draw of 13 types per seat and game), Easy, Medium, Hard, always banks at 50 / 100 / 150 / 200 / 300 / 500 / 1000 / 10,000, copier (200, or the pot after the first bank), follower (only after a bank), chaser (banks to take the lead, 120 when leading), early (roll 4), late (roll 9), person (a new target of 80-360 every round).

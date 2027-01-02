@@ -28,6 +28,8 @@ def dealer(selfshare, beat):
         wide = lambda *s: torch.exp(torch.rand(*s) * 5.3 + 3.9)                     # 50 to 10,000
         T = torch.where(torch.rand(k, S) < 0.7, lt(k, S), wide(k, S)); T1 = torch.where(torch.rand(k, 1) < 0.5, lt(k, 1), wide(k, 1)).expand(k, S)
         T = torch.where((u >= selfshare) & (torch.rand(k, 1) < 0.5), T1, T).round()
+        high = float(os.environ.get("HIGH", 0))                                      # extra share of fixed players who wait for 1,000 to 10,000
+        if high: T = torch.where(torch.rand(k, 1) < high, torch.exp(torch.rand(k, 1) * 2.303 + 6.908).expand(k, S).round(), T)
         T = torch.where(kind == ROLLS, torch.randint(3, 12, (k, S)).float(), T)
         return n, R, kind, T
     return deal
