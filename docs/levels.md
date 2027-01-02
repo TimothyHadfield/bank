@@ -6,6 +6,7 @@ Measured 2026-10-27 with `node tools/measure-levels.mjs 400 20` (400 games per c
 - **Easy**: simple habits (banks at a personal pot size from the name hash).
 - **Medium**: the trained network, but half its rounds (`MEDIUM_SLIP = 0.5`) it plays like Easy ("the odd careless round").
 - **Hard**: 2 players = tuned rule set (`HARD`) with 25% per-round jitter so two Hards don't tie; 3–4 players = the network plus an exact last round; 5+ players = same, with an Easy-style round 35% of the time (a table of identical sharp players is exploitable: the last one still in gets free rolls).
+- **Expert** (id `exact`, js/exact.mjs, 2027-01-01): offered only with one person and one computer; anywhere else the level is Hard. Perfect from level or ahead, and it may bank right after the person on the same pot. Beats Hard 96.65% [96.40, 96.90] over 20 rounds (20,000 games), hence its rating of 1840 (Hard's 1255 + 585). Details: docs/exact-computer-plan.md.
 - **tutor**: guided first game only. Never banks in round 1, so the teaching 7 shows up, then plays as Hard.
 - Bots never use the game's dice rng (habits come from a name hash), so the Daily game's dice are the same for everyone.
 

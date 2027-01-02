@@ -3,10 +3,10 @@
 > **Tim asked (2026-12-11):** "I'm really curious about AI skills in a online simple game and how they get so good. A while ago we worked on Bank AI and we made an evolution and whatnot that was alright but it seemed like it wasn't great and didn't get into the "perfect decision" range. Bank is a game that is maybe not amazing for a AI to be good at but maybe it is. We then went and tried to make a nural network I think and train it and I don't think I actually got thar far in making it good. I origonally reffered to the Dominion AI on the IOS app and whatnot becuase it seems actually perfect and is incredibly hard to beat in any way. We read the article written about how it was made and tried to recreate it but didn't get great results. I eventually kinda gave up. I then more recently just gave like a simple prompt that said improve the AI in all the games but don't really know what happened and don't think that was a great way to actually improve them. Now it's much later and we have a more talented Ai so I'm thinking that maybe we should relook at it again. what do you think about it?"
 > **Instruction:** none given to build. Project rule: new formulas/models → plan first, tell Tim before building. So: planning only.
 
-**Status:** phases 0 and 1 built on branch `exact-computer`, switched off, not live · Read first: Checked against the code.
+**Status:** phases 0 and 1 built and wired in as the Expert level on branch `exact-computer`; not merged, not live · Read first: Checked against the code.
 
 ## Checked against the code, 2027-01-01 (this section rules over the older text below)
-Built on branch `exact-computer`; **off and not live**. What the December plan got wrong or left out:
+Built on branch `exact-computer`; **not live**. What the December plan got wrong or left out:
 - **Turn order.** After a roll the computer speaks first, then the person (the plan has this). What happens after the *person* banks depends on where you play, and the plan missed it: **offline** (`localAct` / `schedule` in js/app.mjs) the computer is not asked again and must roll at least once; **online** (js/online.js calls `game.bot`) it may bank the same pot.
 - **What "exact" covers:** level and ahead only, and only with one person against one computer. Behind it is the best play against a model, and with more players it is Hard.
 - **So perfect play is not a big table of close races.** Whoever is ahead can wait and copy every bank; the lead then never shrinks. Proof, when the computer may answer a bank (D = its lead): the computer waits; if the rival banks, it banks the same pot (D unchanged); if the round busts, D is unchanged. So D > 0 is a certain win and D = 0 is at least a tie. A rival who waits and copies does the same, so against a perfect rival D < 0 is a certain loss and level is worth exactly one half. Also: at level, if the rival banks first, one more roll puts the computer ahead 5 times in 6, and then it has won.
@@ -43,7 +43,10 @@ Built on branch `exact-computer`; **off and not live**. What the December plan g
 - Solved against a perfect rival from 0-0 (`node tools/solve-worst.mjs 400 800`, true value between the two numbers). Allowed to answer a bank: exactly 50% at every length, 100% from any lead, 0% from behind, as the proof says. Not allowed (offline today), the best any computer could guarantee: 5 rounds 45.7-46.2%, 10 rounds 28.7-30.1%, 15 rounds 20.2-22.6%, 20 rounds 15.4-18.4%. "No banking before roll 3" changes none of these.
 - Table 7.7 KB gzipped. A decision takes under 1 ms in headless WebKit on the laptop (`node tests/exact-ui.mjs`); not timed on a real phone.
 
-### What switching it on takes (not done, needs Tim)
+### Switched on as "Expert" on the branch, 2027-01-01 (Tim, told of the copying, the lost-once-it-leads and the name: "do whatever you recommend"). Not merged yet.
+How each point below was settled in js/app.mjs: **3**: js/exact.mjs is a plain import of js/app.mjs, 10 KB with the page, so it is there before any start, join or resume and there is no "file missing" case. **4**: `expertFits` / `levelFor`: the button is only there with one person and one computer; otherwise the setup screen lights and saves Hard; online, `createRoom` does the same by seat count. **5**: `present` shows an answered bank as two steps of 1 second each, and the Rules (App tab) and the level "?" say it. **6**: badge "Ex" (E is Easy), rating 1840, build 24. Beating Expert doesn't count for the "Beat Hard" award. **7, 8**: `node tests/expert-ui.mjs`, `tests/expert-online.mjs` (emulator).
+
+The list as the audit left it:
 1. His yes to how it feels: ahead, it never banks first and copies each bank on the same pot, so its lead never shrinks; level, it lets him bank first and then rolls once more. A game where he never banks first ends 0-0. Once it leads he can't win that game any more.
 2. A name (proposal only: "Expert", like the other games), shown only with one person and one computer, since with more players it plays as Hard.
 3. **Load `js/exact.mjs` (await it) before the engine sees the level.** `setup` turns "exact" into another level when the file isn't loaded (seat and option level both checked), and a game already saved as "exact" would play as Hard (`decide` in js/bots.mjs), so every way in needs it:
@@ -58,7 +61,7 @@ Built on branch `exact-computer`; **off and not live**. What the December plan g
 8. **One online room** with one person and one computer.
 
 ## Decided by Tim
-- (nothing yet)
+- 2027-01-01: "do whatever you recommend, I'm not super sure what's happening with the bank thing." The lead's recommendation: an optional top level called Expert, one person against one computer.
 
 ## The answer (one sentence)
 2-player Bank is small enough to **solve exactly** (backward induction on win probability, the method that solved Pig), so the top computer can play provably best moves at 2 players instead of guessing with a trained net; 3–8 players get a measured approximation built on that table, shipped only if the arena says it's stronger.
