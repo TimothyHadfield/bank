@@ -1,4 +1,4 @@
-// Bank — the exact 2-player computer (docs/exact-computer-plan.md). OFF: nothing in the app loads this file yet.
+// Bank — the exact 2-player computer (docs/exact-computer-plan.md), called Expert in the app.
 // Importing it registers the level "exact" in js/bots.mjs; js/engine.mjs then accepts that level and lets it answer a bank
 // on the same pot. It sees only what every player sees: the scores, the pot, the roll number and who has banked.
 //   ahead    : never bank first; when the rival banks, bank the same pot. The lead can't shrink: a certain win.

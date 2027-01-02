@@ -97,7 +97,7 @@ function computersDecide(s, rng) {
   if (want.length) afterBanks(s);
 }
 
-/** 2 players, level "exact" (off, js/exact.mjs): it may answer a bank on the same pot, like a person can.
+/** 2 players, level "exact" (Expert, js/exact.mjs): it may answer a bank on the same pot, like a person can.
  *  The other levels only speak right after a roll (offline) or when they hold the dice (online, `bot`). */
 function answerBank(s, seat, rng) {
   const other = 1 - seat;

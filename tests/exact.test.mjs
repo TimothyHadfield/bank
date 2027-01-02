@@ -1,4 +1,4 @@
-// The exact 2-player computer (js/exact.mjs, off). docs/exact-computer-plan.md has the proof and the bars.
+// The exact 2-player computer (js/exact.mjs, Expert in the app). docs/exact-computer-plan.md has the proof and the bars.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { solveWorst } from "../tools/solve-worst.mjs";

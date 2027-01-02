@@ -1,5 +1,5 @@
-// Headless Safari engine at 393 px: the app still loads with the level off and never fetches its files; then the exact
-// computer's files are loaded by hand and timed.  node tests/exact-ui.mjs [screenshot.png]
+// Headless Safari engine at 393 px: the app loads with the exact computer's files, and its decisions are timed.
+// (The level through the real buttons: tests/expert-ui.mjs.)  node tests/exact-ui.mjs [screenshot.png]
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";

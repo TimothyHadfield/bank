@@ -1,5 +1,6 @@
 // Bank — the page: setup, the table, scores, settings, local play driver, online rooms, coach, profile.
 import { setup, apply, toAct, canBankNow, winners, game, DEFAULT_OPTIONS, ROUND_CHOICES, normOptions } from "./engine.mjs";
+import "./exact.mjs";   // the Expert level ("exact"): loaded with the page, so it is there before any start, join or resume
 import { findPlayers } from "./online.js?v=e980ca45";
 
 const FX = window.FX, TABLE = window.TABLE, COACH = window.COACH, Profile = window.Profile;
@@ -8,7 +9,11 @@ const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const COLORS = ["#6ea8fe", "#f0b354", "#6ee7a8", "#f08c8c", "#c49bff", "#5fd4e0", "#f2a3d0", "#cfd56b"];
-const LEVEL_NAMES = { easy: "Easy", medium: "Medium", hard: "Hard", tutor: "Hard" };
+const LEVEL_NAMES = { easy: "Easy", medium: "Medium", hard: "Hard", exact: "Expert", tutor: "Hard" };
+const LEVEL_BADGE = (l) => (l === "exact" ? "Ex" : LEVEL_NAMES[l][0]);   // on the seat; "E" is Easy
+// Expert only exists with one person against one computer; at any other table the level is Hard
+const expertFits = (people, computers) => people === 1 && computers === 1;
+const levelFor = (people, computers) => (settings.level === "exact" && !expertFits(people, computers) ? "hard" : settings.level);
 const DIE_ICON = '<svg class="dieic" viewBox="0 0 16 16" aria-label="rolling"><rect x="1.5" y="1.5" width="13" height="13" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="5.5" cy="5.5" r="1.4" fill="currentColor"/><circle cx="10.5" cy="10.5" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/></svg>';
 const TRAINER = "https://timothyhadfield.github.io/bank-ai-trainer/";
 
@@ -121,8 +126,9 @@ async function present(prev, s) {
     const roll = evs.find((e) => e.t === "roll");
     if (roll) await showRoll(prev, roll);
     const banks = evs.filter((e) => e.t === "bank");
-    for (const b of banks) showBank(b);
-    if (banks.length) await wait(fast(420));
+    const answered = !roll && banks.length > 1;   // Expert banked right after you: show one bank, then the other
+    for (const [i, b] of banks.entries()) { if (answered && i) await wait(fast(1000)); showBank(b); }
+    if (banks.length) await wait(fast(answered ? 1000 : 420));
     const end = evs.find((e) => e.t === "end");
     if (end && end.bust) { msg(`7! Round ${end.round} is over.`, "bad"); await wait(fast(1100)); }
     else if (end) { msg(`Everyone banked. Round ${end.round} is over.`); await wait(fast(800)); }
@@ -256,6 +262,8 @@ function showSetup() {
   logSync();
   const total = m === "computer" ? 1 + settings.computers : settings.people + settings.computers;
   const names = settings.names;
+  const ppl = m === "computer" ? 1 : settings.people, lvls = ["easy", "medium", "hard"].concat(expertFits(ppl, settings.computers) ? "exact" : []);
+  if (m !== "online" && settings.level !== levelFor(ppl, settings.computers)) { settings.level = "hard"; saveSettings(); }   // the Hard button lights up
   v.innerHTML = `<div class="setup split"><div class="sa">
     <div class="hero"><a class="hub" href="../" aria-label="All games"><img src="icon.svg" alt=""></a><div class="hero-dice"><span class="hd" id="hd1"></span><span class="hd" id="hd2"></span></div><h1>Bank</h1></div>
     <div class="seg" role="group" aria-label="Mode">
@@ -271,7 +279,7 @@ function showSetup() {
     <div class="seg mini push" role="group" aria-label="Dice">${[["app", "In the app"], ["real", "Real dice"]].map(([k, t]) => `<button data-dice="${k}" aria-pressed="${settings.dice === k}">${t}</button>`).join("")}</div></div>` : ""}
     </div><div class="sb">
     ${settings.computers > 0 || m === "computer" ? `<div class="lbl-row"><span class="label">Computer level</span><button class="q" data-q="levels">?</button></div>
-    <div class="seg" role="group" aria-label="Computer level">${["easy", "medium", "hard"].map((l) => `<button data-level="${l}" aria-pressed="${settings.level === l}">${LEVEL_NAMES[l]}</button>`).join("")}</div>` : ""}
+    <div class="seg" role="group" aria-label="Computer level">${lvls.map((l) => `<button data-level="${l}" aria-pressed="${settings.level === l}">${LEVEL_NAMES[l]}</button>`).join("")}</div>` : ""}
     <div class="lbl-row"><span class="label">Rounds</span></div>
     <div class="seg" role="group" aria-label="Rounds">${ROUND_CHOICES.map((r) => `<button data-rounds="${r}" aria-pressed="${settings.rounds === r}">${r}</button>`).join("")}</div>
     ${Profile && (m === "computer" || settings.people === 1) ? Profile.challengeHTML() : ""}
@@ -296,7 +304,7 @@ function readNames() { document.querySelectorAll("[data-name]").forEach((el) => 
 function startFromSetup() {
   readNames(); saveSettings();
   const people = settings.mode === "computer" ? 1 : settings.people;
-  const k = { people, computers: settings.computers, level: settings.level, rounds: settings.rounds, names: settings.mode === "friends" ? settings.names : [], real: settings.mode === "friends" && settings.dice === "real" };
+  const k = { people, computers: settings.computers, level: levelFor(people, settings.computers), rounds: settings.rounds, names: settings.mode === "friends" ? settings.names : [], real: settings.mode === "friends" && settings.dice === "real" };
   newLocal(k); G.lastSetup = k;
 }
 function startTutorial() {
@@ -361,7 +369,7 @@ function renderTable() {
   seats.innerHTML = s.names.map((nm, i) => {
     const cls = ["seat", i === s.roller && !s.over ? "roller" : "", s.banked[i] ? "banked" : "", G.here.includes(i) && G.here.length === 1 ? "me" : "", s.over && winners(s).includes(i) ? "won" : ""].join(" ");
     const st = s.over ? (winners(s).includes(i) ? "won" : "") : s.banked[i] ? "+" + s.gains[i] : i === s.roller ? DIE_ICON : "in";
-    const lvl = s.kinds[i] === "computer" ? `<i class="lv">${LEVEL_NAMES[s.levels[i]][0]}</i>` : "";
+    const lvl = s.kinds[i] === "computer" ? `<i class="lv">${LEVEL_BADGE(s.levels[i])}</i>` : "";
     return `<div class="${cls}" data-seat="${i}" style="--c:${COLORS[i]}"><span class="nm"><span class="dot"></span><span class="nmt">${esc(nm)}</span>${lvl}</span><b class="sc num">${s.scores[i]}</b><span class="st">${st}</span></div>`;
   }).join("");
   const pot = $("#pot"); pot.textContent = s.pot; pot.classList.toggle("bust", false);
@@ -485,7 +493,7 @@ const RULES = [
   { id: "roll", title: "Rolling", short: "Rolling", html: `<p>The dice pass round the table: each roll is made by the next player still in the round. Every roll adds to the pot.</p>
     <table><tr><th></th><th>Rolls 1–3</th><th>Roll 4 on</th></tr><tr><td>A 7</td><td>+70</td><td>Round over: the pot is lost</td></tr><tr><td>Doubles</td><td>add the dice</td><td>double the pot</td></tr><tr><td>Anything else</td><td>add the dice</td><td>add the dice</td></tr></table>` },
   { id: "bank", title: "Banking", short: "Bank", html: `<p>Anyone still in may call <b>Bank</b> at any moment, even when it isn't their roll. The whole pot goes onto your score, and you sit out the rest of the round.</p><p>Several players can bank the same round; each gets the pot as it was when they banked. Players who never banked get nothing from a round that ends with a 7.</p><p class="tip">A round also ends when everyone has banked.</p>` },
-  { id: "app", title: "In this app", short: "App", html: `<p>Tap <b>BANK</b> to bank. With <b>Wait for me</b> (Settings), the computers' rolls wait for your Roll tap, so you never miss a moment to bank.</p><p>Computer levels: <b>Easy</b> banks at a set target. <b>Medium</b> is the neural network trained by self-play in Bank Pro AI, with the odd careless round. <b>Hard</b> plays whatever measured hardest to beat at your table size (a tuned rule set or the network) and plays the last round exactly.</p><p>House rule in Settings: no banking before roll 3 (the old AI trainer's rule).</p>` },
+  { id: "app", title: "In this app", short: "App", html: `<p>Tap <b>BANK</b> to bank. With <b>Wait for me</b> (Settings), the computers' rolls wait for your Roll tap, so you never miss a moment to bank.</p><p>Computer levels: <b>Easy</b> banks at a set target. <b>Medium</b> is the neural network trained by self-play in Bank Pro AI, with the odd careless round. <b>Hard</b> plays whatever measured hardest to beat at your table size (a tuned rule set or the network) and plays the last round exactly. <b>Expert</b> is offered with one person and one computer: perfect play for 2 players. Against it, either of you may bank right after the other, on the same pot.</p><p>House rule in Settings: no banking before roll 3 (the old AI trainer's rule).</p>` },
   { id: "videos", title: "Videos", short: "Videos", html: `<p>Short how-to-play videos (open in YouTube):</p><ul class="vids">
     <li><a href="https://www.youtube.com/watch?v=KuXX9qmcIro" target="_blank" rel="noopener">Dice Game Bank</a> <span class="muted">· GroupGrape, 1:38</span></li>
     <li><a href="https://www.youtube.com/watch?v=xHHGJfrKaVU" target="_blank" rel="noopener">How to play BANK</a> <span class="muted">· Misclick, 1:56</span></li></ul>
@@ -545,7 +553,7 @@ function toast(text) {
   clearTimeout(toastT); toastT = setTimeout(() => t.remove(), 2600);
 }
 const QS = {
-  levels: "Measured in thousands of computer games: Medium beats Easy, and Hard beats Medium (clearly with 2 to 4 players, narrowly with more). Your rating moves with each game.",
+  levels: "Measured in thousands of computer games: Medium beats Easy, and Hard beats Medium (clearly with 2 to 4 players, narrowly with more). Expert, for one person and one computer: perfect play for 2 players. It can bank right after you. Your rating moves with each game.",
   early: "The rulebook lets anyone bank at any time. The old AI trainer blocked banking until 3 rolls were in. Takes effect next game.",
   dice: "Real dice: roll your own dice at the table and tap in what came up. The app keeps the pot and the scores. Undo takes back a mis-tap.",
   awake: "Stops the phone going dark while it sits on the table keeping score. Uses a little more battery.",
@@ -606,7 +614,7 @@ async function createRoom() {
   const name = ($("#oname").value || "Host").trim();
   const o = await getOnline();
   const seats = ["human"].concat(Array(Math.max(1, settings.computers)).fill("empty"));
-  const r = await o.createRoom({ name, seats, options: { rounds: settings.rounds, early: settings.early, level: settings.level } });
+  const r = await o.createRoom({ name, seats, options: { rounds: settings.rounds, early: settings.early, level: levelFor(1, seats.length - 1) } });
   if (!r.ok) toast(r.message);
 }
 async function joinRoom() {
@@ -749,7 +757,7 @@ function boot() {
   if (Profile) {
     Profile.init({
       game: "bank", log: LOG,
-      levels: [{ id: "easy", name: "Easy", rating: 1115 }, { id: "medium", name: "Medium", rating: 1200 }, { id: "hard", name: "Hard", rating: 1255 }],
+      levels: [{ id: "easy", name: "Easy", rating: 1115 }, { id: "medium", name: "Medium", rating: 1200 }, { id: "hard", name: "Hard", rating: 1255 }, { id: "exact", name: "Expert", rating: 1840 }],   // 96.65% against Hard = 585 points
       modes: { friends: { name: "Pass & play" }, online: { name: "Online" } },
       achievements: [
         { id: "first-win", title: "First win", desc: "Win a game of Bank", test: (c) => c.stats.wins >= 1 },
